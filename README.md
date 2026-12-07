@@ -1,6 +1,6 @@
 # Pin by Pin Lab
 
-Free, hands-on ESP32 learning in the browser, following [ESP32 From Zero](https://github.com/emjnbulut/esp32-from-zero).
+Free, hands-on ESP32 learning in the browser, following [ESP32 From Zero](https://github.com/emjnbulut/pinbypinlab#esp32-from-zero), one of the courses in the [Pin by Pin Lab](https://github.com/emjnbulut/pinbypinlab) repository.
 Learners write real Arduino code, wire a circuit on a breadboard and press Run — like Wokwi, but built around the
 course: every unit is a series of projects from the episodes, with goals that are checked live while the circuit runs.
 English by default, Turkish with the EN/TR switch.
