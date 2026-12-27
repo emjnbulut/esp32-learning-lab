@@ -17,5 +17,5 @@ http.createServer((req, res) => {
     if (!file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
     const body = process.env.RELEASE_ALL === '1' && name === '/releases.mjs' ? Buffer.from(allOpen) : fs.readFileSync(file);
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(body);
-  } catch { res.writeHead(404).end('Not found'); }
+  } catch { res.writeHead(404, { 'Content-Type': types['.html'] }).end(fs.readFileSync(path.join(root, '404.html'))); }
 }).listen(port, '127.0.0.1', () => console.log(`Local: http://127.0.0.1:${port}`));

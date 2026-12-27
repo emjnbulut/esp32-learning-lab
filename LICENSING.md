@@ -24,7 +24,7 @@ software. Ordinary personal learning on the owner's free site requires no separa
 ## Historical boundary
 
 Last all-MIT platform commit before this policy:
-[23f45a368309d46b6cc77e21176c78ae9f218dc2](https://github.com/pinbypinlab/pbyp-learninglab/tree/23f45a368309d46b6cc77e21176c78ae9f218dc2).
+[23f45a368309d46b6cc77e21176c78ae9f218dc2](https://github.com/pinbypinlab/pinbypinlab.github.io/tree/23f45a368309d46b6cc77e21176c78ae9f218dc2).
 That material remains MIT, including commercial use, even when an unchanged copy is obtained
 later. This change cannot restrict the old implementation; new restrictions cover only new
 copyrightable contributions first offered under them.
