@@ -113,33 +113,33 @@ test('a second breadboard can be added, moved on its own, and old duplicate ids 
  await page.evaluate(()=>{const ps=JSON.parse(localStorage.getItem('pin-by-pin-projects-v1'));const d=ps.list[0].diagram;d.parts.push({id:'bb',type:'breadboard',x:400,y:0,rot:0,attrs:{}});localStorage.setItem('pin-by-pin-projects-v1',JSON.stringify(ps));});
  await page.reload();await lab(page);const ids2=await page.evaluate(()=>document.querySelector('#lab-root').__lab.diagram.parts.map(p=>p.id));assert.equal(new Set(ids2).size,ids2.length);assert.deepEqual(page.errors,[]);await page.close();});
 
-test('the public site: only released units are open, the rest wait for their video',async()=>{const P2=PORT+900;const srv=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(P2),RELEASE_ALL:''},stdio:['ignore','pipe','inherit']});await new Promise(r=>srv.stdout.once('data',r));
+test('the public site: every unit is open, and published episodes are linked',async()=>{const {lessons:allLessons}=await import('../dist/model.mjs'),all=allLessons.map(l=>l.id),N=all.length;const P2=PORT+900;const srv=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(P2),RELEASE_ALL:''},stdio:['ignore','pipe','inherit']});await new Promise(r=>srv.stdout.once('data',r));
  try{const context=await browser.newContext({locale:'en-US',viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${P2}/course.html`);await page.waitForSelector('.lesson-node');
-  assert.equal(await page.locator('.unit').count(),9);assert.equal(await page.locator('.upcoming').count(),9);assert.match(await page.locator('.upcoming').first().innerText(),/Reflex game 2\.0/);
-  const links=await page.locator('.unit .episode-link').evaluateAll(as=>as.map(a=>a.getAttribute('href')));assert.equal(links.length,10,'nine episodes and recap 1');assert.ok(links.every(h=>/^https:\/\/youtu\.be\/[\w-]{11}$/.test(h)),links.join(' '));assert.ok(links.includes('https://youtu.be/9B71hQRCbsM'));assert.match(await page.locator('.upcoming').first().innerText(),/WAITING FOR THE VIDEO/);assert.equal(await page.locator('[data-lesson="ldr"]').count(),0);
-  assert.match(await page.locator('.stat-tasks').innerText(),/\/ 58 tasks/);
-  await page.goto(`http://127.0.0.1:${P2}/course.html#/lesson/ldr`);await page.waitForSelector('.lesson-node');assert.equal(await page.locator('.mission-panel').count(),0,'closed unit cannot be opened by URL');
-  await page.goto(`http://127.0.0.1:${P2}/course.html#/workshop`);await page.waitForSelector('#ws-example');const opts=await page.locator('#ws-example option').allInnerTexts();assert.ok(opts.some(o=>/Hello/.test(o)));assert.ok(opts.some(o=>/Blink an LED|Read a button/.test(o)));assert.ok(!opts.some(o=>/Light meter|Weather station/.test(o)),'examples of closed units are hidden: '+opts.join('|'));
+  assert.equal(await page.locator('.unit').count(),18);assert.equal(await page.locator('.upcoming').count(),0);assert.ok(!/COMING UP/.test(await page.locator('.dashboard').innerText()));
+  const links=await page.locator('.unit .episode-link').evaluateAll(as=>as.map(a=>a.getAttribute('href')));assert.equal(links.length,13,'twelve episodes and recap 1');assert.ok(links.every(h=>/^https:\/\/youtu\.be\/[\w-]{11}$/.test(h)),links.join(' '));assert.ok(links.includes('https://youtu.be/9B71hQRCbsM'));
+  assert.match(await page.locator('.stat-tasks').innerText(),new RegExp(`/ ${N} tasks`));
+  await page.goto(`http://127.0.0.1:${P2}/course.html#/lesson/ldr`);await page.waitForSelector('.mission-panel');
+  await page.goto(`http://127.0.0.1:${P2}/course.html#/workshop`);await page.waitForSelector('#ws-example');const opts=await page.locator('#ws-example option').allInnerTexts();assert.ok(opts.some(o=>/Hello/.test(o)));assert.ok(opts.some(o=>/Blink an LED|Read a button/.test(o)));assert.ok(opts.some(o=>/weather station/.test(o)),opts.join('|'));
 
-  // Import progress from a version where later units were available.
+  // Load a notebook file with progress.
   await page.goto('http://127.0.0.1:'+P2+'/course.html#/notebook');await page.waitForSelector('#progress-file');
   const notebook=completed=>({name:'notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,completed,dates:['2026-10-19']}))});
   // File reads are asynchronous; deliberately delay this one to exercise the waiting condition.
   await page.evaluate(()=>{const read=File.prototype.text;File.prototype.text=async function(){await new Promise(resolve=>setTimeout(resolve,150));return read.call(this);};});
   await page.setInputFiles('#progress-file',notebook(['ldr']));
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pin-by-pin-progress-v1'))?.completed.includes('ldr'));
-  assert.match(await page.locator('.stat-tasks').innerText(),/^0 \/ 58 tasks$/);assert.equal(await page.locator('.empty-note').count(),1);
+  assert.match(await page.locator('.stat-tasks').innerText(),new RegExp(`^1 / ${N} tasks$`));assert.equal(await page.locator('.record').count(),1);
   await page.goto('http://127.0.0.1:'+P2+'/course.html');await page.waitForSelector('.hero-actions');
-  assert.match(await page.locator('.hero-actions .primary').innerText(),/Start the first project/);
-  assert.equal(await page.locator('.tiny-progress > div').evaluate(el=>el.style.width),'0%');
+  assert.match(await page.locator('.hero-actions .primary').innerText(),/Continue/);
+  assert.ok(parseFloat(await page.locator('.tiny-progress > div').evaluate(el=>el.style.width))>0);
   await page.goto('http://127.0.0.1:'+P2+'/course.html#/notebook');await page.waitForSelector('#progress-file');
-  const {lessons:allLessons}=await import('../dist/model.mjs');const all=allLessons.map(l=>l.id);
+
   await page.setInputFiles('#progress-file',notebook(all));
   await page.waitForFunction(total=>JSON.parse(localStorage.getItem('pin-by-pin-progress-v1'))?.completed.length===total,all.length);
-  assert.match(await page.locator('.stat-tasks').innerText(),/^58 \/ 58 tasks$/);
-  assert.equal(await page.locator('.record').count(),58);assert.match(await page.locator('.notebook > p').innerText(),/^58 tasks/);
+  assert.match(await page.locator('.stat-tasks').innerText(),new RegExp(`^${N} / ${N} tasks$`));
+  assert.equal(await page.locator('.record').count(),N);assert.match(await page.locator('.notebook > p').innerText(),new RegExp(`^${N} tasks`));
   const [backup]=await Promise.all([page.waitForEvent('download'),page.click('#export-progress')]);
-  assert.deepEqual(new Set(JSON.parse(fs.readFileSync(await backup.path(),'utf8')).completed),new Set(all),'future records survive export');
+  assert.deepEqual(new Set(JSON.parse(fs.readFileSync(await backup.path(),'utf8')).completed),new Set(all));
   await page.goto('http://127.0.0.1:'+P2+'/course.html');await page.waitForSelector('.tiny-progress');
   assert.equal(await page.locator('.tiny-progress > div').evaluate(el=>el.style.width),'100%');
 

@@ -8,10 +8,10 @@ State 27 Dec 2026: complete and tested on this branch. Publishing (merge to `mai
   Then `ONLY=<id> COMPILE=1 node --test tests/sim2/builds.test.mjs`, `node tools/content/index.mjs`, `node tools/content/thumbs.mjs builds <id>`, `node tools/real/build-hex.mjs`, and look at `#/build/<id>/run`.
 - Checks: `npm run check` (797 tests, 10 s), `npm run e2e` (57 browser tests in three files, about 4 min; `GPU=1` is faster; run the files side by side only on an idle computer).
 - Never tested: writing to a real Uno over USB (only a simulated bootloader). Say so.
-- `dist/releases.mjs` (open course units) is changed only when the owner says so.
+- The whole ESP32 course is open since 27 December 2026 (owner's decision): 18 units, nothing locked. When an episode is published, add its YouTube id to `videos` of the unit in `dist/model.mjs` (13-18 are still missing).
 - Roll back after publishing: revert the merge commit on `main`; the course and all saved data use the same storage keys as before.
 - The ESP32 course is in the new design: `dist/app/course/data.mjs` (data, progress), pages `course`, `lesson`, `notebook`. A new open unit needs pictures: `node tools/content/thumbs.mjs course`.
-- Before units 11, 16, 17 and 18 open: their circuits feed the PIR sensor or the relay from 3.3 V although the real modules need 5 V (motion, visitors, irq, relay, relaybtn, room, climate). Ask the owner. Tasks with a web page of the board (unit 12+) still open in the 2D version.
+- 5 V modules (PIR sensor, relay) take their supply straight from VIN; the + rail stays at 3.3 V for everything whose signal goes to a pin of the ESP32 (`dist/missions-sensors.mjs`). Leave room for the real width of a module. Tasks with a web page of the board (unit 12+) still open in the 2D version.
 - All pages share one WebGL renderer (`takeRenderer` in `dist/bench3d/bench.mjs`); the light of the room is `dist/bench3d/room.bin` (`node tools/content/room.mjs`, only after a three.js update).
 
 ## Address

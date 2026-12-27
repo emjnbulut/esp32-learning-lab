@@ -4,7 +4,7 @@ import { lessons } from '../../dist/model.mjs'; import { PUBLIC_RELEASED } from 
 import { MISSIONS, checkGoals } from '../../dist/missions.mjs'; import { TR_MISSIONS } from '../../dist/i18n.mjs'; import { Simulator } from '../../dist/sim/runtime.mjs';
 import { diagnose } from '../../dist/sim/doctor.mjs'; import * as C from '../../dist/app/course/data.mjs'; import { guideFrom } from '../../dist/app/bench/guide.mjs'; import { setLang } from '../../dist/app/ui.mjs';
 
-const released = new Set(lessons.filter(l => PUBLIC_RELEASED.includes(l.unit)).map(l => l.id));   // units 11, 16-18 feed the PIR sensor and the relay from 3.3 V: settle that before they open
+const released = new Set(lessons.filter(l => PUBLIC_RELEASED.includes(l.unit)).map(l => l.id));
 globalThis.document ??= { documentElement: {} };   // setLang writes the page language
 for (const [id, m] of Object.entries(MISSIONS)) test('course task ' + id, () => {
   for (const lang of ['en', 'tr']) {
