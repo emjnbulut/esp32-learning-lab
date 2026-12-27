@@ -9,8 +9,8 @@ const type = (page, code) => page.evaluate(c => { document.querySelector('.ed-te
 
 test('the path: every task is open, the first one is suggested, and it fits a small phone in both languages', async () => {
   for (const [locale, phone] of [['en-US', 0], ['tr-TR', 360]]) {
-    const page = await open('#/course', { locale, phone }); await page.waitForSelector('.unit'); assert.equal(await page.locator('.unit').count(), 9); assert.equal(await fits(page), true);
-    const steps = await page.locator('.step').count(); assert.ok(steps > 40); assert.equal(await page.locator('a.step').count(), steps); assert.equal(await page.locator('.checkpoint a.btn').count(), 9); assert.equal(await page.locator('.lock').count(), 0); assert.equal(await page.locator('.step.now').getAttribute('href'), '#/lesson/hello');
+    const page = await open('#/course', { locale, phone }); await page.waitForSelector('.unit'); assert.equal(await page.locator('.unit').count(), 18); assert.equal(await page.locator('.coming').count(), 0); assert.equal(await fits(page), true);
+    const steps = await page.locator('.step').count(); assert.ok(steps > 40); assert.equal(await page.locator('a.step').count(), steps); assert.equal(await page.locator('.checkpoint a.btn').count(), 18); assert.equal(await page.locator('.lock').count(), 0); assert.equal(await page.locator('.step.now').getAttribute('href'), '#/lesson/hello');
     await page.click('[data-id="blink"]'); await page.waitForFunction(() => window.__free?.task, null, WAIT); assert.match(page.url(), /#\/lesson\/blink$/); await page.done();
   }
 });

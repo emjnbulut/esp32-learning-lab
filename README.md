@@ -9,7 +9,7 @@
 
 English and Turkish. No account, no tracking; progress stays in the browser.
 
-**Live site:** https://pinbypinlab.github.io/ (units 1–9 are open, one per published episode, each with a link to its video; later units open as their videos are published)
+**Live site:** https://pinbypinlab.github.io/ (all 18 units are open; units with a published episode link to its video)
 
 ## Run
 

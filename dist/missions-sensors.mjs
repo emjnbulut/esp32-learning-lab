@@ -3,7 +3,7 @@
 export function sensorMissions({D,BLINK_PARTS,BLINK_WIRES,W_GND,W_3V3,lines,ledKeys,lit,changes}){
  const BLK='#2b2b2b',RED='#d64541';
  const w=(a,b,color)=>({a,b,color});
- const BASE=[W_3V3,W_GND];
+
  const input=(s,key)=>Object.values(s.inputs).find(i=>key in i);
  const ldrAt=s=>input(s,'light')?.light??-1;
  const pirAt=s=>!!input(s,'motion')?.motion;
@@ -25,11 +25,13 @@ export function sensorMissions({D,BLINK_PARTS,BLINK_WIRES,W_GND,W_3V3,lines,ledK
  const BUZZER_WIRES=[w('bb:f20','bb:bn20',BLK),w('bb:f22','esp:D32','#2f6fd0')];
  const DHT=(col,pin='esp:D4')=>({parts:[{id:'dht1',type:'dht11',at:'bb:j'+col}],wires:[w('bb:f'+col,'bb:bp'+col,RED),w('bb:f'+(col+1),pin,'#f28c1c'),w('bb:f'+(col+2),'bb:bn'+(col+2),BLK)]});
  const OLED=col=>({parts:[{id:'oled1',type:'oled',at:'bb:j'+col}],wires:[w('bb:f'+col,'bb:bn'+col,BLK),w('bb:f'+(col+1),'bb:bp'+(col+1),RED),w('bb:f'+(col+2),'esp:D22','#2f9a3c'),w('bb:f'+(col+3),'esp:D21','#2f6fd0')]});
- const PIR=col=>({parts:[{id:'pir1',type:'pir',at:'bb:j'+col}],wires:[w('bb:f'+col,'bb:bp'+col,RED),w('bb:f'+(col+1),'esp:D33','#c9a400'),w('bb:f'+(col+2),'bb:bn'+(col+2),BLK)]});
- const RELAY=col=>({parts:[{id:'relay1',type:'relay',at:'bb:j'+col}],wires:[w('bb:f'+col,'bb:bp'+col,RED),w('bb:f'+(col+1),'bb:bn'+(col+1),BLK),w('bb:f'+(col+2),'esp:RX2','#8a3fc8')]});
- const build=(...sets)=>D(sets.flatMap(x=>x.parts||[]),[...BASE,...sets.flatMap(x=>x.wires||[])]);
+ // 5 V modules take their supply straight from VIN; the + rail keeps 3.3 V for everything whose signal goes to a pin of the ESP32
+ const PIR=col=>({parts:[{id:'pir1',type:'pir',at:'bb:j'+col}],wires:[w('esp:VIN','bb:f'+col,RED),w('bb:f'+(col+1),'esp:D33','#c9a400'),w('bb:f'+(col+2),'bb:bn'+(col+2),BLK)]});
+ const RELAY=col=>({parts:[{id:'relay1',type:'relay',at:'bb:j'+col}],wires:[w('esp:VIN','bb:f'+col,RED),w('bb:f'+(col+1),'bb:bn'+(col+1),BLK),w('bb:f'+(col+2),'esp:RX2','#8a3fc8')]});
+ const build=(...sets)=>D(sets.flatMap(x=>x.parts||[]),[...(JSON.stringify(sets).includes('bb:bp')?[W_3V3]:[]),W_GND,...sets.flatMap(x=>x.wires||[])]);
  const ldrSet={parts:LDR,wires:LDR_WIRES},buzzerSet={parts:BUZZER,wires:BUZZER_WIRES},ledSet={parts:BLINK_PARTS,wires:BLINK_WIRES.filter(x=>x!==W_GND)};
- const dhtSet=DHT(27),oledSet=OLED(22),pirSet=PIR(27),relaySet=RELAY(27);
+ // the modules need their real width: screen 27 mm, motion sensor 24 mm, relay 20 mm, DHT11 14 mm (one column is 2.54 mm)
+ const dhtSet=DHT(27),oledSet=OLED(17),pirSet=PIR(27),relaySet=RELAY(27);
  const buttonSet={parts:[{id:'btn1',type:'button',at:'bb:e14'}],wires:[w('esp:D19','bb:j14','#c9a400'),w('bb:j16','bb:bn16',BLK)]};
  const M={};
  // ---------- unit 6: light and sound ----------
@@ -213,7 +215,7 @@ ${body}  delay(50);
  M.motion={starter:{diagram:PIR_LED,code:MOTION('  // light the LED while the PIR sensor reads HIGH, otherwise switch it off\n')},solution:{diagram:PIR_LED,code:MOTION('  if (motion == HIGH) {\n    digitalWrite(LED_PIN, HIGH);\n  } else {\n    digitalWrite(LED_PIN, LOW);\n  }\n')},
   title:'A motion light',intro:'A PIR sensor sets its OUT pin HIGH when it feels a warm body move in front of it. Use it to switch a light.',
   steps:['Run the starter and press the Motion button in the Controls bar. Nothing happens yet.','Test `motion == HIGH` in an `if` / `else`.','Switch the LED on while there is motion and off when it stops.'],
-  hints:['The PIR needs 3.3 V on VCC and GND to work: it is already wired.','A real PIR stays HIGH for a few seconds after the movement. Here you control it yourself.'],
+  hints:['The supply pin VCC of the sensor gets 5 V from VIN, the pin that carries the 5 V of the USB cable. The sensor makes its own 3.3 V from it, so its OUT pin is safe for the ESP32.','A real PIR stays HIGH for a few seconds after the movement. Here you control it yourself.'],
   goals:[{text:'No motion: the LED is off',check:s=>(s.mem.n=s.mem.n||(!pirAt(s)&&!anyLit(s)&&s.now>200e3))},{text:'Motion: the LED is on',check:s=>(s.mem.m=s.mem.m||(pirAt(s)&&anyLit(s)))}],
   script:{ms:1600,actions:[{at:500,pir:'pir1',motion:true},{at:1100,pir:'pir1',motion:false}],ticks:[400,900,1500]}};
  const VISITORS=(body)=>String.raw`const int PIR_PIN = 33;
@@ -282,7 +284,7 @@ ${body}}
  M.relay={starter:{diagram:build(relaySet),code:RELAYBLINK('  // switch the relay on (LOW), wait, switch it off (HIGH), wait\n')},solution:{diagram:build(relaySet),code:RELAYBLINK('  digitalWrite(RELAY_PIN, LOW);\n  delay(2000);\n  digitalWrite(RELAY_PIN, HIGH);\n  delay(2000);\n')},
   title:'Click: switch with a relay',intro:'A relay is a switch that a small signal can close. Many modules are active-low: LOW switches them on and HIGH switches them off. That is why setup() starts with HIGH.',
   steps:['Run the starter: the relay stays off.','In loop() write LOW to the relay pin and wait two seconds.','Write HIGH and wait two seconds again. Watch the indicator and the switch.'],
-  hints:['If the relay clicks on at start-up, you forgot the first `digitalWrite(RELAY_PIN, HIGH);`.','Only ever switch a relay module you were given with low-voltage things. Never touch mains electricity yourself.'],
+  hints:['If the relay clicks on at start-up, you forgot the first `digitalWrite(RELAY_PIN, HIGH);`.','VCC gets 5 V from VIN, the pin that carries the 5 V of the USB cable: the coil inside needs it. For IN the 3.3 V signal of the ESP32 is enough on the common modules.','Switch only low-voltage things with it, such as a small USB fan. Never work on mains electricity.'],
   goals:[{text:'The relay switches on',check:s=>s.relayLog.some((e,i)=>e.on&&(s.relayLog[i+1]?.t??s.now/1000)-e.t>=1000)},{text:'And off again',check:s=>{const i=s.relayLog.findIndex((e,i)=>e.on&&(s.relayLog[i+1]?.t??s.now/1000)-e.t>=1000);return i>=0&&s.relayLog.slice(i+1).some(e=>e.on===false);}}],
   script:{ms:5000,ticks:[3000]}};
  const RELAYBTN=(body)=>String.raw`const int BUTTON_PIN = 19;
@@ -471,12 +473,12 @@ ${body}  digitalWrite(LED_PIN, (lampOn && dark) ? HIGH : LOW);
   delay(20);
 }
 `;
- const PIR_AT=PIR(22);
+ const PIR_AT=PIR(18);
  const ROOM_DIAGRAM=build(ledSet,ldrSet,PIR_AT);
  M.room={starter:{diagram:ROOM_DIAGRAM,code:ROOM('  // stop the lamp when HOLD_MS have passed since lastMotion\n')},solution:{diagram:ROOM_DIAGRAM,code:ROOM('  if (millis() - lastMotion > HOLD_MS) {\n    lampOn = false;\n  }\n')},
   title:'A smart lamp',intro:'Three parts work together: the lamp switches on only when it is dark and someone moves, and it stays on for two seconds after the last movement.',
   steps:['Run the starter: once the lamp is on, it never goes off.','Add an `if` that compares `millis() - lastMotion` with `HOLD_MS`.','When more time has passed, set `lampOn = false;` Test dark + motion, then daylight + motion.'],
-  hints:['The same “now − last” trick as in unit 4 keeps working when millis() rolls over.','In daylight `dark` is false, so the lamp stays off even with motion.'],
+  hints:['The same “now − last” trick as in unit 4 keeps working when millis() rolls over.','In daylight `dark` is false, so the lamp stays off even with motion.','There are two supplies: the motion sensor gets 5 V straight from VIN. The + rail stays at 3.3 V for the light sensor, because its signal goes to a pin of the ESP32, and those pins stand 3.3 V at most.'],
   goals:[{text:'Dark and motion: the lamp is on',check:s=>(s.mem.a=s.mem.a||(ldrAt(s)<0.1&&pulses(s)>=1&&anyLit(s)))},{text:'Two seconds after the motion stops it switches off',check:s=>(s.mem.b=s.mem.b||(lastPulse(s)!==undefined&&!pirAt(s)&&s.now/1000-lastPulse(s)>2300&&ldrAt(s)<0.1&&!anyLit(s)))},{text:'In daylight the lamp stays off, even with motion',check:s=>(s.mem.c=s.mem.c||(ldrAt(s)>0.9&&pulses(s)>=2&&lastPulse(s)>4000&&!anyLit(s)))}],
   script:{ms:5000,actions:[{at:300,ldr:'ldr1',light:0},{at:600,pir:'pir1',motion:true},{at:900,pir:'pir1',motion:false},{at:4000,ldr:'ldr1',light:1},{at:4300,pir:'pir1',motion:true},{at:4500,pir:'pir1',motion:false}],ticks:[1200,3500,4800]}};
  const CLIMATE=(body)=>String.raw`#include <Wire.h>
@@ -515,11 +517,11 @@ ${body}  digitalWrite(RELAY_PIN, fanOn ? LOW : HIGH);
   delay(2000);
 }
 `;
- const CLIMATE_DIAGRAM=build(DHT(22),relaySet,OLED(14));
+ const CLIMATE_DIAGRAM=build(DHT(20),relaySet,OLED(11));
  M.climate={starter:{diagram:CLIMATE_DIAGRAM,code:CLIMATE('  // switch the fan off again only when t falls to 26 or below\n')},solution:{diagram:CLIMATE_DIAGRAM,code:CLIMATE('  if (t <= 26) {\n    fanOn = false;\n  }\n')},
   title:'A fan with a memory',intro:'A fan that switches on at 28 degrees and off at 28 degrees would click all the time around that value. Use two limits: on at 28, off at 26. Between them the fan keeps its state. This is called hysteresis.',
   steps:['Run the starter and heat the room with the slider: the fan comes on but never goes off.','Add the second limit: when `t <= 26`, set `fanOn = false;`','Check 31, then 27 (still on), then 25 (off).'],
-  hints:['Between 26 and 28 neither `if` is true, so `fanOn` simply keeps its value.','The OLED line shows the state of the variable, the relay follows it.'],
+  hints:['Between 26 and 28 neither `if` is true, so `fanOn` simply keeps its value.','The OLED line shows the state of the variable, the relay follows it.','There are two supplies: the relay gets 5 V straight from VIN. The + rail stays at 3.3 V for the DHT11 and the screen, because their signals go to pins of the ESP32, and those pins stand 3.3 V at most.'],
   goals:[{text:'Cool room: the fan is off',check:s=>(s.mem.a=s.mem.a||(tempAt(s)<26&&!fanOn(s)&&/Fan: OFF/.test(screenText(s))))},{text:'Hot room: the fan is on',check:s=>(s.mem.b=s.mem.b||(tempAt(s)>=28&&fanOn(s)&&/Fan: ON/.test(screenText(s))))},{text:'At 27 degrees the fan keeps running',check:s=>(s.mem.c=s.mem.c||(s.mem.b&&tempAt(s)===27&&fanOn(s)))},{text:'At 25 degrees it switches off',check:s=>(s.mem.d=s.mem.d||(s.mem.c&&tempAt(s)<=26&&!fanOn(s)))}],
   script:{ms:14000,actions:[{at:2500,dht:'dht1',temp:31,hum:50},{at:6500,dht:'dht1',temp:27,hum:50},{at:10500,dht:'dht1',temp:25,hum:50}],ticks:[1900,5900,9900,13900]}};
  const DASH=(body)=>String.raw`#include <WiFi.h>
@@ -556,7 +558,7 @@ void loop() {
   server.handleClient();
 }
 `;
- const DASH_DIAGRAM=build(DHT(22),ldrSet);
+ const DASH_DIAGRAM=build(DHT(21),ldrSet);
  M.dashboard={starter:{diagram:DASH_DIAGRAM,code:DASH('  // add a paragraph with the light level: <p>Light: 42 %</p>\n')},solution:{diagram:DASH_DIAGRAM,code:DASH('  page += "<p>Light: " + String(light) + " %</p>";\n')},
   title:'Final project: a room dashboard',intro:'Bring it together: a web page that reports the temperature and the light level of your room, read fresh every time the page loads.',
   steps:['Run the starter: the page only has the temperature.','Add the light level with `page += "<p>Light: " + String(light) + " %</p>";`','Change both sliders, then click the “/” route to reload the page.'],
