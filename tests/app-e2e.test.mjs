@@ -91,6 +91,15 @@ test('progress, kit and language survive a reload; a damaged store does not brea
   const bad = await open('#/builds', { seed: { 'pin-by-pin-builds-v1': '{broken', 'pin-by-pin-kit-v1': '[1,', 'pin-by-pin-projects-v1': 'null', 'pin-by-pin-settings-v1': '"x"' } }); await bad.waitForSelector('main h1'); await bad.goto(BASE + '#/bench'); await bad.waitForFunction(() => window.__free?.bench.parts.size === 2, null, WAIT); await bad.done();
 });
 
+test('no freezing: pages share one 3D engine, and the bench comes back after the graphics card was taken away', async () => {
+  const page = await open('#/build/blink/run'); const runs = () => page.waitForFunction(() => window.__player?.live.running && __player.bench.shown, null, WAIT); await runs();
+  await page.evaluate(() => { window.__first = __player.bench.renderer; window.__opened = 0; const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { if (/webgl/.test(t)) __opened++; return get.call(this, t, ...a); }; });
+  for (const id of ['radar', 'blink']) { await page.evaluate(id => { location.hash = `#/build/${id}/run`; }, id); await page.waitForFunction(id => window.__player?.build.id === id, id, WAIT); await runs(); }
+  assert.deepEqual(await page.evaluate(() => [__player.bench.renderer === __first, __opened, document.querySelectorAll('.b3 canvas').length]), [true, 0, 1]);
+  await page.evaluate(() => { window.__gl = __first.getContext().getExtension('WEBGL_lose_context'); __gl.loseContext(); }); await page.waitForFunction(() => __player.bench.lost === true, null, WAIT);
+  await page.evaluate(() => { window.__drawn = 0; const r = __first, f = r.render; r.render = function (...a) { __drawn++; return f.apply(this, a); }; __gl.restoreContext(); }); await page.waitForFunction(() => __player.bench.lost === false && __drawn > 3 && __player.live.running, null, WAIT); await page.done();
+});
+
 test('a browser without 3D is sent to the 2D workshop', async () => {
   const context = await browser.newContext(); const page = await context.newPage(); await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : get.call(this, t, ...a); }; });
   await page.goto(BASE + '#/bench'); await page.waitForSelector('a[href="./course.html#/workshop"]'); await page.goto(BASE + '#/'); await page.waitForSelector('main h1'); await context.close();

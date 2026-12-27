@@ -10,28 +10,50 @@ const info=type=>CATALOG[type]||CLASSIC[type]||{};
 const isBoard=t=>t==='breadboard'||t==='breadboard-full';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const css=c=>WIRE_COLORS[c]||c||WIRE_COLORS.green;
-export const webglOK=()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2'));}catch{return false;}};
+let canDraw=null;
+export const webglOK=()=>{if(canDraw===null)try{const c=document.createElement('canvas').getContext('webgl2');canDraw=!!c;c?.getExtension('WEBGL_lose_context')?.loseContext();}catch{canDraw=false;}return canDraw;};
+
+// ---------- one renderer for every page ----------
+// Starting WebGL and compiling its shaders blocks a page for up to half a second. The renderer of the last
+// page is kept, together with its compiled shaders and the light of the room, and the next page takes it over.
+let spare=null,quality=1;   // quality: 1 sharp; lower after the graphics card could not keep up
+function takeRenderer(){
+ const old=spare;spare=null;if(old&&!old.getContext().isContextLost())return old;
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+ r.toneMapping=THREE.NeutralToneMapping;r.toneMappingExposure=1.02;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;
+ r.debug.checkShaderErrors=false;   // asking for errors waits for the compiler
+ setAnisotropy(Math.min(8,r.capabilities.getMaxAnisotropy()));return r;
+}
+function giveRenderer(r){r.domElement.remove();if(spare||r.getContext().isContextLost()){r.dispose();r.forceContextLoss?.();}else spare=r;}
+const rooms=new WeakMap();
+function room(r,fresh=false){if(fresh||!rooms.has(r)){const pm=new THREE.PMREMGenerator(r),sc=new THREE.RoomEnvironment();rooms.set(r,pm.fromScene(sc,0.04).texture);sc.dispose?.();pm.dispose();}return rooms.get(r);}
+// A compiled shader is thrown away with its last material. Ghosts and markers come and go, so keep every shader.
+function keepShaders(r){for(const p of r.info.programs)if(!p.kept){p.kept=true;p.usedTimes++;}}
 
 export class Bench{
  constructor(root,{mat:showMat=true,controls=true,background=null,shadows=true,maxRatio=2,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches}={}){
   this.root=root;this.reduced=reduced;root.classList.add('b3');
-  const r=this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  this.ratio=Math.min(devicePixelRatio||1,maxRatio);r.setPixelRatio(this.ratio);r.toneMapping=THREE.NeutralToneMapping;r.toneMappingExposure=1.02;r.shadowMap.enabled=shadows;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;
-  setAnisotropy(Math.min(8,r.capabilities.getMaxAnisotropy()));
-  root.append(r.domElement);this.canvas=r.domElement;this.canvas.tabIndex=0;
+  const r=this.renderer=takeRenderer();r.shadowMap.enabled=shadows;
+  this.maxRatio=maxRatio;r.domElement.style.visibility='hidden';
+  // events go to a layer of this bench, not to the shared canvas
+  this.canvas=document.createElement('div');this.canvas.className='b3-surface';this.canvas.tabIndex=0;this.canvas.append(r.domElement);root.append(this.canvas);
   this.overlay=document.createElement('div');this.overlay.className='b3-overlay';root.append(this.overlay);
   this.scene=new THREE.Scene();if(background)this.scene.background=new THREE.Color(background);
-  const pm=new THREE.PMREMGenerator(r);this.scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;this.scene.environmentIntensity=0.55;pm.dispose();
+  this.scene.environment=room(r);this.scene.environmentIntensity=0.55;
   this.camera=new THREE.PerspectiveCamera(30,1,5,4000);
-  this.world=new THREE.Group();this.scene.add(this.world);
+  this.world=new THREE.Group();this.scene.add(this.world);const add=this.world.add;this.world.add=(...o)=>{this.fresh=true;return add.apply(this.world,o);};
   this.setupLights();
   this.parts=new Map();this.wires=new Map();this.anims=new Set();this.labels=new Set();this.markers=[];this.state=()=>({});this.live=false;
   this.showMat=showMat;this.dirty=true;this.shadowDirty=true;this.handlers={};
   if(controls){const c=this.controls=new THREE.OrbitControls(this.camera,this.canvas);c.enableDamping=true;c.dampingFactor=0.12;c.minPolarAngle=0.02;c.maxPolarAngle=1.42;c.minDistance=45;c.maxDistance=1100;c.zoomToCursor=true;c.zoomSpeed=0.9;c.rotateSpeed=0.75;c.panSpeed=0.9;c.addEventListener('change',()=>this.invalidate());c.addEventListener('start',()=>{this.stopCamera();this.emit('camera');});}
   else{this.controls={target:V(0,0,0),update(){return false;},dispose(){},enabled:false};}
   this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(root);this.resize();
-  this.last=performance.now();this.slow=0;this.loop=this.loop.bind(this);this.raf=requestAnimationFrame(this.loop);
-  this.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.emit('lost');});
+  this.last=this.beat=performance.now();this.gap=16;this.skip=false;this.slow=0;this.seenOnPage=true;this.fresh=true;this.pending=null;this.loop=this.loop.bind(this);this.raf=requestAnimationFrame(this.loop);
+  this.io=new IntersectionObserver(l=>{this.seenOnPage=l[l.length-1].isIntersecting;if(this.seenOnPage)this.invalidate(true);});this.io.observe(root);
+  // the graphics card can be taken away (driver restart, another heavy program): draw everything again when it is back
+  this.onLost=e=>{e.preventDefault();this.lost=true;this.emit('lost');};
+  this.onBack=()=>{this.lost=false;this.pending=null;this.scene.environment=room(r,true);this.fresh=true;this.invalidate(true);this.emit('back');};
+  r.domElement.addEventListener('webglcontextlost',this.onLost);r.domElement.addEventListener('webglcontextrestored',this.onBack);
  }
  on(k,f){(this.handlers[k]||(this.handlers[k]=new Set())).add(f);return ()=>this.handlers[k].delete(f);}
  emit(k,v){for(const f of this.handlers[k]||[])f(v);}
@@ -50,15 +72,18 @@ export class Bench{
   const step=50,x0=Math.floor((b.min.x-110)/step)*step,x1=Math.ceil((b.max.x+110)/step)*step,z0=Math.floor((b.min.z-210)/step)*step,z1=Math.ceil((b.max.z+52)/step)*step;
   const w=x1-x0,d=z1-z0,g=new THREE.Group();
   const slabMat=new THREE.MeshStandardMaterial({color:'#1b2740',roughness:0.86});g.add(box(w,2.2,d,slabMat,{x:x0+w/2,y:-2.2,z:z0+d/2,r:1.1}));
-  const t=texture(w,d,x=>{
-   x.fillStyle='#1d2a45';x.fillRect(0,0,w,d);
-   for(let i=0;i<=w/10;i++){x.fillStyle=i%5?'rgba(125,155,205,.17)':'rgba(150,180,225,.4)';const q=i%5?0.22:0.36;x.fillRect(i*10-q/2,0,q,d);}
-   for(let i=0;i<=d/10;i++){x.fillStyle=i%5?'rgba(125,155,205,.17)':'rgba(150,180,225,.4)';const q=i%5?0.22:0.36;x.fillRect(0,i*10-q/2,w,q);}
-   for(let i=0;i<w;i++){x.fillStyle='rgba(170,196,236,.55)';x.fillRect(i,d-(i%10?i%5?1.4:2.2:3.2),0.16,4);}
-   for(let i=0;i<w/50;i++)ink(x,String(i*5),i*50+1.6,d-5,2.6,'rgba(190,212,245,.7)',{align:'left',weight:500});
-   ink(x,'PIN BY PIN LAB',w-5,d-7.2,4.4,'rgba(200,220,250,.6)',{align:'right',weight:700});
-  },{ppm:Math.min(12,4096/Math.max(w,d)),transparent:false});
-  const top=new THREE.Mesh(new THREE.PlaneGeometry(w-1.4,d-1.4),new THREE.MeshStandardMaterial({map:t,roughness:0.82,metalness:0}));top.rotation.x=-Math.PI/2;top.position.set(x0+w/2,0.02,z0+d/2);top.receiveShadow=true;g.add(top);
+  // the grid is one 5 cm tile that repeats; numbers and name are a narrow strip along the front edge
+  const line=(x,i,a)=>{x.fillStyle=i%5?'rgba(125,155,205,.17)':'rgba(150,180,225,.4)';const q=i%5?0.22:0.36;a?x.fillRect(i*10-q/2,0,q,50):x.fillRect(0,i*10-q/2,50,q);};
+  const t=texture(50,50,x=>{x.fillStyle='#1d2a45';x.fillRect(0,0,50,50);for(let i=0;i<=5;i++)line(x,i,true);for(let i=0;i<=5;i++)line(x,i,false);},{ppm:20.48,transparent:false,once:'mat'});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  const plane=new THREE.PlaneGeometry(w-1.4,d-1.4),uv=plane.attributes.uv,pos=plane.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getX(i)+w/2)/50,(pos.getY(i)+d/2)/50);
+  const top=new THREE.Mesh(plane,new THREE.MeshStandardMaterial({map:t,roughness:0.82,metalness:0}));top.rotation.x=-Math.PI/2;top.position.set(x0+w/2,0.02,z0+d/2);top.receiveShadow=true;g.add(top);
+  const sw=w-1.4,edge=texture(sw,10,x=>{x.translate(-0.7,0.7);
+   for(let i=1;i<w;i++){x.fillStyle='rgba(170,196,236,.55)';x.fillRect(i,10-(i%10?i%5?1.4:2.2:3.2),0.16,4);}
+   for(let i=0;i<w/50;i++)ink(x,String(i*5),i*50+1.6,5,2.6,'rgba(190,212,245,.7)',{align:'left',weight:500});
+   ink(x,'PIN BY PIN LAB',w-5,2.8,4.4,'rgba(200,220,250,.6)',{align:'right',weight:700});
+  },{ppm:Math.min(12,4096/w),once:'edge'});
+  const strip=new THREE.Mesh(new THREE.PlaneGeometry(sw,10),new THREE.MeshStandardMaterial({map:edge,roughness:0.82,metalness:0,transparent:true,depthWrite:false}));strip.rotation.x=-Math.PI/2;strip.position.set(x0+w/2,0.05,z1-0.7-5);strip.receiveShadow=true;g.add(strip);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(w*3,d*4),new THREE.ShadowMaterial({opacity:0.4}));floor.rotation.x=-Math.PI/2;floor.position.set(x0+w/2,-2.25,z0+d/2);floor.receiveShadow=true;g.add(floor);
   this.matBox=new THREE.Box3(V(x0,-2,z0),V(x1,0,z1));this.matObj=g;this.world.add(g);
  }
@@ -210,20 +235,32 @@ export class Bench{
  pinScreen(key){const a=this.anchor(key);return a?this.screen(a.pos):null;}
  forgetPins(){this.pinCache=null;}
  // ---------- frame ----------
- resize(){const w=this.root.clientWidth,h=this.root.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;if(this.shift)this.camera.setViewOffset(w,h,-this.shift[0]*w,-this.shift[1]*h,w,h);else this.camera.clearViewOffset();this.camera.updateProjectionMatrix();this.w=w;this.h=h;this.invalidate();this.emit('resize');}
+ resize(){const w=this.root.clientWidth,h=this.root.clientHeight;if(!w||!h)return;this.fit(w,h);this.camera.aspect=w/h;if(this.shift)this.camera.setViewOffset(w,h,-this.shift[0]*w,-this.shift[1]*h,w,h);else this.camera.clearViewOffset();this.camera.updateProjectionMatrix();this.w=w;this.h=h;this.invalidate();this.emit('resize');}
+ // sharpness: the screen's own, but never more than about 3.7 million points
+ fit(w,h){this.ratio=Math.max(0.6,Math.min(devicePixelRatio||1,this.maxRatio,Math.sqrt(3.7e6/(w*h)))*quality);const r=this.renderer,v=r.getSize(new THREE.Vector2());if(v.x!==w||v.y!==h||r.getPixelRatio()!==this.ratio)r.setDrawingBufferSize(w,h,this.ratio);}
  // move the picture away from the middle, for pages with text over the bench (parts of the width and height)
  setShift(x,y=0){this.shift=x||y?[x,y]:null;this.resize();}
- loop(now){this.raf=requestAnimationFrame(this.loop);const dt=Math.min(0.1,(now-this.last)/1000);this.last=now;if(!this.w)return;
+ loop(now){this.raf=requestAnimationFrame(this.loop);
+  // fast screens (120 Hz and more): every second picture is enough and halves the work
+  this.gap+=(Math.min(40,now-this.beat)-this.gap)*0.1;this.beat=now;this.skip=this.gap<9.5&&!this.skip;if(this.skip)return;
+  const dt=Math.min(0.1,(now-this.last)/1000);this.last=now;if(!this.w)return;
   this.emit('tick',dt);
   for(const a of [...this.anims]){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms);a.f(k);this.dirty=true;if(k>=1){this.anims.delete(a);a.done(true);}}
   if(this.spin){const o=this.camera.position.clone().sub(this.controls.target).applyAxisAngle(V(0,1,0),this.spin*dt);this.camera.position.copy(this.controls.target).add(o);this.camera.lookAt(this.controls.target);this.dirty=true;}
   if(!this.cam||!this.anims.has(this.cam)){if(this.controls.update())this.dirty=true;}
   if(this.live){for(const e of this.parts.values()){const s=this.state(e.part.id);if(s){e.model.update(s,dt);}}this.updateLamps();this.flow?.(dt);this.dirty=true;}
   if(this.markers.length&&!this.reduced){const k=1+Math.sin(now/420)*0.09;for(const m of this.markers)m.ring.scale.setScalar(k);this.dirty=true;}
-  if(!this.dirty)return;this.dirty=false;this.renderer.shadowMap.needsUpdate=this.shadowDirty||(this.live&&this.movingShadow);this.shadowDirty=false;
-  const t0=performance.now();this.renderer.render(this.scene,this.camera);this.placeLabels();
-  // slow graphics: lower the resolution once instead of dropping frames
-  if(dt>0.034&&(this.live||this.anims.size))this.slow++;else this.slow=Math.max(0,this.slow-1);if(this.slow>45&&this.ratio>1){this.ratio=Math.max(1,this.ratio-0.5);this.renderer.setPixelRatio(this.ratio);this.resize();this.slow=0;}void t0;}
+  if(!this.dirty||this.lost||!this.seenOnPage||!this.ready(now))return;this.dirty=false;this.renderer.shadowMap.needsUpdate=this.shadowDirty||(this.live&&this.movingShadow);this.shadowDirty=false;
+  this.renderer.render(this.scene,this.camera);keepShaders(this.renderer);this.placeLabels();if(!this.shown){this.shown=true;this.renderer.domElement.style.visibility='';}
+  // slow graphics: draw fewer points instead of dropping pictures
+  if(dt>0.03&&(this.live||this.anims.size))this.slow++;else this.slow=Math.max(0,this.slow-0.5);
+  if(this.slow>24&&quality>0.55){quality*=0.8;this.slow=0;this.resize();}}
+ // New materials are compiled beside the page; until they are ready the last picture stays, so nothing freezes
+ ready(now){
+  if(this.fresh){this.fresh=false;this.pending={list:this.renderer.compile(this.scene,this.camera),until:now+4000};}
+  if(!this.pending)return true;
+  if(now<this.pending.until)for(const m of this.pending.list){const p=this.renderer.properties.get(m).currentProgram;if(p&&!p.isReady())return false;this.pending.list.delete(m);}
+  this.pending=null;return true;}
  placeLabels(){const done=[];const list=[...this.labels].map(l=>{const p=l.pos.clone().project(this.camera);return {l,x:(p.x+1)/2*this.w,y:(1-p.y)/2*this.h,vis:p.z<1&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1};}).sort((a,b)=>b.y-a.y||a.x-b.x);
   for(const q of list){const {l}=q;l.el.style.display=q.vis?'':'none';if(!q.vis)continue;if(l.wide===undefined||l.text!==l.el.textContent){l.text=l.el.textContent;l.wide=l.el.offsetWidth;l.high=l.el.offsetHeight;}
    const w=l.wide/2+3,h=l.high+3;q.x=clamp(q.x,w,this.w-w);if(!l.el.classList.contains('tip'))for(let k=0;k<6;k++){const hit=done.find(o=>Math.abs(o.x-q.x)<o.w+w&&q.y>o.y-o.h&&q.y-h<o.y);if(!hit)break;q.y=hit.y-hit.h-1;}
@@ -241,10 +278,10 @@ export class Bench{
   this.flow=dt=>{let n=0;for(const [id,e] of this.wires){const i=read.amps(id);if(!i||Math.abs(i)<2e-5)continue;const path=e.object.userData.path,len=path.getLength(),speed=clamp(6+Math.log10(Math.abs(i)/2e-5)*9,6,46)*Math.sign(i);const ph=((phase.get(id)||0)+speed*dt/9)%1;phase.set(id,ph);
     const count=Math.floor(len/9);for(let k=0;k<count&&n<max;k++){const t=((k+ph+1)%count)/count;path.getPointAt(clamp(t,0,1),q);m.makeTranslation(q.x,q.y,q.z);im.setMatrixAt(n,m);im.setColorAt(n,c.lerpColors(cold,hot,clamp((read.volts(id)||0)/5,0,1)));n++;}}
    im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;};this.invalidate();}
- snapshot(w=900,h=600){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.shadowMap.needsUpdate=true;this.renderer.render(this.scene,this.camera);const u=this.canvas.toDataURL('image/png');this.resize();return u;}
- destroy(){cancelAnimationFrame(this.raf);this.ro.disconnect();this.controls.dispose();for(const id of [...this.parts.keys()])this.removePart(id);for(const id of [...this.wires.keys()])this.removeWire(id);if(this.matObj)dispose(this.matObj);this.renderer.dispose();this.renderer.forceContextLoss?.();this.root.replaceChildren();this.root.classList.remove('b3');}
+ snapshot(w=900,h=600){this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.shadowMap.needsUpdate=true;this.renderer.render(this.scene,this.camera);const u=this.renderer.domElement.toDataURL('image/png');this.resize();return u;}
+ destroy(){cancelAnimationFrame(this.raf);this.ro.disconnect();this.controls.dispose();for(const id of [...this.parts.keys()])this.removePart(id);for(const id of [...this.wires.keys()])this.removeWire(id);dispose(this.scene);this.key.dispose();this.io.disconnect();const c=this.renderer.domElement;c.removeEventListener('webglcontextlost',this.onLost);c.removeEventListener('webglcontextrestored',this.onBack);giveRenderer(this.renderer);this.root.replaceChildren();this.root.classList.remove('b3');}
 }
 let colTex=null,glTex=null;
-function columnTexture(){if(colTex)return colTex;const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,1)');x.fillStyle=g;x.fillRect(0,0,4,64);colTex=new THREE.CanvasTexture(c);return colTex;}
-function glowTexture(){if(glTex)return glTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.filter='blur(9px)';x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.roundRect(20,20,88,88,14);x.stroke();x.globalAlpha=0.25;x.fillStyle='#fff';x.fill();glTex=new THREE.CanvasTexture(c);return glTex;}
+function columnTexture(){if(colTex)return colTex;const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,1)');x.fillStyle=g;x.fillRect(0,0,4,64);colTex=new THREE.CanvasTexture(c);colTex.userData.keep=true;return colTex;}
+function glowTexture(){if(glTex)return glTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.filter='blur(9px)';x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.roundRect(20,20,88,88,14);x.stroke();x.globalAlpha=0.25;x.fillStyle='#fff';x.fill();glTex=new THREE.CanvasTexture(c);glTex.userData.keep=true;return glTex;}
 void P;

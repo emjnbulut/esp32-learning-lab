@@ -95,10 +95,13 @@ export function at(o,x=0,y=0,z=0,ry=0){o.position.set(x,y,z);if(ry)o.rotation.y=
 // The canvas is only as large as needed; text stays sharp through mipmaps and anisotropy.
 let maxAniso=8;
 export const setAnisotropy=v=>{maxAniso=v;};
-export function texture(w,h,draw,{ppm=14,transparent=true,srgb=true}={}){
+// `once`: a name for a print that never changes; it is drawn one time and stays on the graphics card for every page.
+const prints=new Map();
+export function texture(w,h,draw,{ppm=14,transparent=true,srgb=true,once=''}={}){
+ const name=once&&`${once},${w},${h}`;if(name&&prints.has(name))return prints.get(name);
  const c=document.createElement('canvas');c.width=Math.max(8,Math.min(4096,Math.round(w*ppm)));c.height=Math.max(8,Math.min(4096,Math.round(h*ppm)));
  const x=c.getContext('2d',{alpha:transparent});x.scale(c.width/w,c.height/h);draw(x,w,h);
- const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t;
+ const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=maxAniso;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;if(name){t.userData.keep=true;prints.set(name,t);}return t;
 }
 export function decal(w,d,draw,o={}){
  const t=texture(w,d,draw,o);
@@ -176,7 +179,7 @@ export function bake(root){
 }
 // Free what a model owns (cached geometries and shared materials stay)
 export function dispose(root){const keep=new Set([...geos.values()]),shared=new Set([...mats.values()]);
- root.traverse(o=>{if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if(!shared.has(m)){m.map?.dispose();m.dispose();}});}
+ root.traverse(o=>{if(o.geometry&&!keep.has(o.geometry))o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)if(!shared.has(m)){if(!m.map?.userData.keep)m.map?.dispose();m.dispose();}if(o.isInstancedMesh)o.dispose();});}
 
 export const lerp=(a,b,t)=>a+(b-a)*t;
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));

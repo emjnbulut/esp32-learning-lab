@@ -6,6 +6,7 @@ export const soundOn = () => setting('sound', true);
 export function toggleSound() { setSetting('sound', !soundOn()); if (!soundOn()) buzzer(0); return soundOn(); }
 function audio() {
   if (!soundOn()) return null;
+  if (!ctx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;   // opening the sound card takes a moment: not before the first click
   try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch { return null; }
   return ctx;
 }

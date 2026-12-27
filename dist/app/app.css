@@ -115,7 +115,7 @@ input[type=checkbox]{width:19px;height:19px;accent-color:var(--teal);margin:0;fl
 .used{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.used a{display:flex;gap:12px;align-items:center;text-decoration:none;font-weight:600;border:1.5px solid var(--rule);border-radius:8px;overflow:hidden;line-height:1.2}.used a:hover{border-color:#9fb0cd}.used img{width:92px;height:66px;object-fit:cover;background:var(--mat)}
 
 /* 3D bench */
-.b3{overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#1a2743 0%,#0e1729 75%)}.b3 canvas{width:100%;height:100%;display:block;outline:none;touch-action:none}.b3 canvas:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+.b3{overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#1a2743 0%,#0e1729 75%)}.b3-surface{position:absolute;inset:0;outline:none;touch-action:none}.b3-surface canvas{width:100%;height:100%;display:block;pointer-events:none}.b3-surface:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
 .b3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .b3-label{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;color:var(--ink);font:600 14px/1 var(--body);padding:5px 8px;border-radius:5px;box-shadow:0 2px 8px rgba(5,10,22,.4)}
 .b3-label.mark{background:#0b1526;color:var(--teal-lit);border:1.5px solid var(--teal-lit)}.b3-label.tip{background:var(--amber);color:var(--amber-ink);font:600 14px/1 var(--mono);z-index:2}.b3-label.tag{font-weight:500;font-size:13px;background:rgba(255,255,255,.94)}

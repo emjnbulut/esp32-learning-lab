@@ -28,7 +28,7 @@ export function uno(){
   lab('UNO',47,34.6,5.2,{weight:700});lab('R3',55.6,33.9,2.6,{weight:700});lab('RESET',6.5,43.2,1.3);lab('ICSP',64.8,22,1.3);
   for(const [s,px,py] of [['ON',63,31],['L',29.6,41.5],['TX',29.6,39.2],['RX',29.6,37]])lab(s,px,py,1.45,{align:'left'});
   x.strokeStyle='rgba(234,246,247,.75)';x.lineWidth=0.22;x.strokeRect(X10-1.6,uz(52.5),10*P+0.6,3.4);x.strokeRect(X8-1.6,uz(52.5),8*P+0.6,3.4);x.strokeRect(XP-1.6,uz(4.2),8*P+0.6,3.4);x.strokeRect(XA-1.6,uz(4.2),6*P+0.6,3.4);
- },{ppm:28});
+ },{ppm:28,once:'uno'});
  print.position.set(UL/2,top+0.03,UW/2);g.add(print);
  // headers
  g.add(at(socketHeader(10),X10,top,uz(50.8)),at(socketHeader(8),X8,top,uz(50.8)),at(socketHeader(8),XP,top,uz(2.54)),at(socketHeader(6),XA,top,uz(2.54)));
@@ -41,7 +41,7 @@ export function uno(){
  // ATmega328P in its socket
  const cx=48.5,cz=uz(17);
  g.add(box(36.4,3.2,10.2,'blackMatte',{x:cx,y:top,z:cz,r:0.3}),box(35,3.4,7.2,'smd',{x:cx,y:top+3.2,z:cz,r:0.4}));
- const mark=decal(35,7.2,x=>{ink(x,'ATMEGA328P-PU',18.4,2.8,2.4,'#aeb6c0');ink(x,'AU 2547',18.4,5.2,1.6,'#7d858f');x.fillStyle='#0b0c0f';x.beginPath();x.arc(0,3.6,1.3,-Math.PI/2,Math.PI/2);x.fill();},{ppm:26});mark.position.set(cx,top+6.63,cz);g.add(mark);
+ const mark=decal(35,7.2,x=>{ink(x,'ATMEGA328P-PU',18.4,2.8,2.4,'#aeb6c0');ink(x,'AU 2547',18.4,5.2,1.6,'#7d858f');x.fillStyle='#0b0c0f';x.beginPath();x.arc(0,3.6,1.3,-Math.PI/2,Math.PI/2);x.fill();},{ppm:26,once:'atmega'});mark.position.set(cx,top+6.63,cz);g.add(mark);
  for(let i=0;i<14;i++)for(const s of [-1,1])g.add(box(0.6,1.5,1.3,'tin',{x:cx-16.51+i*P,y:top+2.6,z:cz+s*4.05,r:0.05}));
  // 16U2, crystal, resonator, regulator, capacitors, small parts
  g.add(box(5,0.9,5,'smd',{x:22.5,y:top,z:uz(36)}),box(11,3.6,4.6,'steel',{x:12,y:top,z:uz(29),r:1.5}),box(7,3,2.2,{c:'#c98a3a',r:0.45},{x:40,y:top,z:uz(27),r:0.6}),box(6.5,1.6,3.5,'smd',{x:15,y:top,z:uz(14.6)}),box(3,0.3,1.4,'tin',{x:15,y:top,z:uz(17)}));
@@ -63,7 +63,7 @@ export function nano(){
  const g=new THREE.Group(),w=6*P,L=43.2,y=2.5,top=y+1.6,z0=-(L-14*P)/2;
  g.add(at(slab(roundRect(-1.3,z0,w+1.3,z0+L,0.6),1.6,{c:'#14539a',r:0.5}),0,y,0));
  const names=[['1','TX1'],['0','RX0'],['','RST'],['','GND'],['','D2'],['','D3'],['','D4'],['','D5'],['','D6'],['','D7'],['','D8'],['','D9'],['','D10'],['','D11'],['','D12']],right=['VIN','GND','RST','5V','A7','A6','A5','A4','A3','A2','A1','A0','REF','3V3','D13'];
- const d=decal(w+2.6,L,x=>{names.forEach(([,n],i)=>ink(x,n,3,-z0+i*P,1.25,'#eaf2fa',{align:'left'}));right.forEach((n,i)=>ink(x,n,w-0.4,-z0+i*P,1.25,'#eaf2fa',{align:'right'}));ink(x,'NANO',w/2+1.3,L-6.4,2,'#eaf2fa',{weight:700});},{ppm:34});
+ const d=decal(w+2.6,L,x=>{names.forEach(([,n],i)=>ink(x,n,3,-z0+i*P,1.25,'#eaf2fa',{align:'left'}));right.forEach((n,i)=>ink(x,n,w-0.4,-z0+i*P,1.25,'#eaf2fa',{align:'right'}));ink(x,'NANO',w/2+1.3,L-6.4,2,'#eaf2fa',{weight:700});},{ppm:34,once:'nano'});
  d.position.set(w/2,top+0.03,z0+L/2);g.add(d);
  for(const x of [0,w]){const h=at(pinHeader(15,{dir:'down'}),x,0,0,-Math.PI/2);g.add(h);for(let i=0;i<15;i++)g.add(cyl(0.85,0.12,'gold',{x,y:top,z:i*P,seg:14}));}
  g.add(at(box(7,1,7,'smd',{}),w/2,top,z0+20,Math.PI/4),box(7.6,2.7,9,'steel',{x:w/2,y:top,z:z0+3.4,r:0.6}),box(5,1.4,0.4,'hole',{x:w/2,y:top+0.7,z:z0-1.05,r:0.1}));
@@ -82,17 +82,17 @@ export function esp32(){
  g.add(at(slab(roundRect(x0,z0,x1,z1,2),1.6,'pcbBlack',{holes:[[x0+3,z0+3,1.5],[x1-3,z0+3,1.5],[x0+3,z1-3,1.5],[x1-3,z1-3,1.5]]}),0,base,0));
  for(const [x,z] of [[x0+3,z0+3],[x1-3,z0+3],[x0+3,z1-3],[x1-3,z1-3]])g.add(cyl(2,base,'black',{x,z}));
  const lbl=n=>n.replace(/\..$/,'');
- const bd=decal(x1-x0,z1-z0,x=>{L.forEach((n,i)=>ink(x,lbl(n),-x0-9.9,-z0+i*P,1.9,'#f2f6fa',{align:'right'}));R.forEach((n,i)=>ink(x,lbl(n),-x0+w+9.9,-z0+i*P,1.9,'#f2f6fa',{align:'left'}));},{ppm:26});bd.position.set((x0+x1)/2,sy+0.03,(z0+z1)/2);g.add(bd);
+ const bd=decal(x1-x0,z1-z0,x=>{L.forEach((n,i)=>ink(x,lbl(n),-x0-9.9,-z0+i*P,1.9,'#f2f6fa',{align:'right'}));R.forEach((n,i)=>ink(x,lbl(n),-x0+w+9.9,-z0+i*P,1.9,'#f2f6fa',{align:'left'}));},{ppm:26,once:'esp-base'+L.join()});bd.position.set((x0+x1)/2,sy+0.03,(z0+z1)/2);g.add(bd);
  for(const x of [0,w])g.add(at(socketHeader(15,{h}),x,sy,0,-Math.PI/2));
  for(const x of [-6.6,w+6.6])g.add(at(socketHeader(15,{h:6}),x,sy,0,-Math.PI/2));
  // the DevKit itself
  const bz0=-9.5,bz1=14*P+4.6;
  g.add(at(slab(roundRect(-2.4,bz0,w+2.4,bz1,1.2),1.6,'pcbBlack'),0,y,0));
- const dd=decal(w+4.8,bz1-bz0,x=>{L.forEach((n,i)=>ink(x,lbl(n),4.1,-bz0+i*P,1.35,'#dfe6ee',{align:'left'}));R.forEach((n,i)=>ink(x,lbl(n),w+0.7,-bz0+i*P,1.35,'#dfe6ee',{align:'right'}));ink(x,'EN',5,bz1-bz0-6.8,1.2,'#dfe6ee');ink(x,'BOOT',w-0.4,bz1-bz0-6.8,1.2,'#dfe6ee');},{ppm:32});dd.position.set(w/2,top+0.03,(bz0+bz1)/2);g.add(dd);
+ const dd=decal(w+4.8,bz1-bz0,x=>{L.forEach((n,i)=>ink(x,lbl(n),4.1,-bz0+i*P,1.35,'#dfe6ee',{align:'left'}));R.forEach((n,i)=>ink(x,lbl(n),w+0.7,-bz0+i*P,1.35,'#dfe6ee',{align:'right'}));ink(x,'EN',5,bz1-bz0-6.8,1.2,'#dfe6ee');ink(x,'BOOT',w-0.4,bz1-bz0-6.8,1.2,'#dfe6ee');},{ppm:32,once:'esp'+L.join()});dd.position.set(w/2,top+0.03,(bz0+bz1)/2);g.add(dd);
  for(const x of [0,w])for(let i=0;i<15;i++)g.add(cyl(0.9,0.14,'gold',{x,y:top,z:i*P,seg:14}),box(0.64,1.1,0.64,'gold',{x,y:top,z:i*P,r:0}));
  g.add(box(18,0.8,25.5,{c:'#20262e',r:0.45},{x:w/2,y:top,z:bz0+11.6,r:0.1}),box(15.8,2.4,17.4,'steel',{x:w/2,y:top+0.8,z:bz0+15.4,r:0.5}));
- const sh=decal(15.8,17.4,x=>{ink(x,'ESP32-WROOM-32',7.9,6,1.7,'#5b636d',{weight:700});ink(x,'WiFi + Bluetooth',7.9,9,1.25,'#6b737d');x.strokeStyle='#7d858f';x.lineWidth=0.2;x.strokeRect(1,1,13.8,15.4);},{ppm:26});sh.position.set(w/2,top+3.23,bz0+15.4);g.add(sh);
- const ant=decal(16,5.6,x=>{x.strokeStyle='#c9a24e';x.lineWidth=0.5;x.beginPath();x.moveTo(1,5.2);for(let i=0;i<6;i++){const a=1+i*2.4;x.lineTo(a,0.8);x.lineTo(a+1.2,0.8);x.lineTo(a+1.2,4.2);x.lineTo(a+2.4,4.2);}x.stroke();},{ppm:26});ant.position.set(w/2,top+0.84,bz0+3.1);g.add(ant);
+ const sh=decal(15.8,17.4,x=>{ink(x,'ESP32-WROOM-32',7.9,6,1.7,'#5b636d',{weight:700});ink(x,'WiFi + Bluetooth',7.9,9,1.25,'#6b737d');x.strokeStyle='#7d858f';x.lineWidth=0.2;x.strokeRect(1,1,13.8,15.4);},{ppm:26,once:'wroom'});sh.position.set(w/2,top+3.23,bz0+15.4);g.add(sh);
+ const ant=decal(16,5.6,x=>{x.strokeStyle='#c9a24e';x.lineWidth=0.5;x.beginPath();x.moveTo(1,5.2);for(let i=0;i<6;i++){const a=1+i*2.4;x.lineTo(a,0.8);x.lineTo(a+1.2,0.8);x.lineTo(a+1.2,4.2);x.lineTo(a+2.4,4.2);}x.stroke();},{ppm:26,once:'antenna'});ant.position.set(w/2,top+0.84,bz0+3.1);g.add(ant);
  g.add(box(7.6,2.7,5.6,'steel',{x:w/2,y:top,z:bz1-2,r:0.5}),box(5.6,1.4,0.4,'hole',{x:w/2,y:top+0.7,z:bz1+0.65,r:0.1}),box(5,1,5,'smd',{x:w/2-3,y:top,z:bz1-12}),box(3.6,1.7,6.5,'smd',{x:w/2+5,y:top,z:bz1-12.5}));
  g.add(at(tactSwitch({}),2.8,top-1.6,bz1-3.6),at(tactSwitch({}),w-2.8,top-1.6,bz1-3.6));
  const pwr=boardLed('#ff3b30',{x:w/2-5.4,y:top,z:bz1-8}),io2=boardLed('#3aa0ff',{x:w/2+1.6,y:top,z:bz1-8});for(const l of [pwr,io2]){l.userData.live=true;g.add(l);}
@@ -119,7 +119,7 @@ export function breadboard(part,cols=30,holes=null){
   for(const {x:hx,y:hy} of all){const a=X(hx),b=Z(hy);x.fillStyle='#d4d2c6';x.fillRect(a-0.82,b-0.82,1.64,1.64);x.fillStyle='#fbfaf4';x.fillRect(a-0.62,b-0.62,1.44,1.44);x.fillStyle='#34332f';x.fillRect(a-0.56,b-0.56,1.12,1.12);x.fillStyle='#6d6b63';x.fillRect(a-0.56,b+0.12,1.12,0.2);}
   for(const r of 'abcdefghij')for(const px of [-8,(cols-1)*10+8])ink(x,r,X(px),Z(rowY(r)),1.75,'#8a8779',{font:'"JetBrains Mono",monospace',weight:500});
   for(let c=1;c<=cols;c++)if(c===1||c%5===0)for(const v of [22.4,147.6])ink(x,String(c),X((c-1)*10),Z(v),1.7,'#8a8779',{font:'"JetBrains Mono",monospace',weight:500});
- },{ppm:cols>40?24:26,rough:0.7});
+ },{ppm:cols>40?24:26,rough:0.7,once:'breadboard'+cols});
  top.position.set(x0+W/2,h+0.02,z0+D/2);g.add(top);
  bake(g);
  return {object:g,pins:{},height:h,surface:h,update(){}};

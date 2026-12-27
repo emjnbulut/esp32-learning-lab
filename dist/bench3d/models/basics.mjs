@@ -18,7 +18,7 @@ function ledBody(color,{cx,r=2.5,h=5.2,y,diffuse=true}){
  return {g,m,dome,halo,set(b,col){const v=Math.sqrt(clamp(b,0,1));if(col){m.emissive.copy(col);halo.material.color.copy(col);}m.emissiveIntensity=v*0.95;m.opacity=0.86+v*0.14;halo.material.opacity=v*0.62;halo.visible=v>0.01;}};
 }
 let haloTex=null;
-export function haloTexture(){if(haloTex)return haloTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(0.18,'rgba(255,255,255,.42)');g.addColorStop(0.5,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);haloTex=new THREE.CanvasTexture(c);return haloTex;}
+export function haloTexture(){if(haloTex)return haloTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(0.18,'rgba(255,255,255,.42)');g.addColorStop(0.5,'rgba(255,255,255,.1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);haloTex=new THREE.CanvasTexture(c);haloTex.userData.keep=true;return haloTex;}
 export function led(part){
  const color=ledColors[part.attrs?.color]||ledColors.red,g=new THREE.Group(),y=5.4;
  g.add(leg(0,y+0.4),leg(P,y+0.4));
