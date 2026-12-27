@@ -13,6 +13,8 @@ export async function open(hash = '', { phone, locale = 'en-US', reduced, seed }
   const page = await context.newPage(); page.errors = []; page.setDefaultTimeout(30000);
   page.on('pageerror', e => page.errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()); }); page.on('response', r => { if (r.status() >= 400) page.errors.push(r.status() + ' ' + r.url()); });
   if (seed) await context.addInitScript(s => { if (sessionStorage.getItem('seeded')) return; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); sessionStorage.setItem('seeded', '1'); }, seed);
+  // SLOW=300 lets 300 ms pass before every picture, like a computer without a graphics card
+  if (process.env.SLOW) await context.addInitScript(ms => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => raf(f), ms); window.cancelAnimationFrame = clearTimeout; }, +process.env.SLOW);
   await page.goto(BASE + hash); page.done = async () => { assert.deepEqual(page.errors, []); await context.close(); };
   return page;
 }

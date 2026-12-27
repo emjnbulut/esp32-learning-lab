@@ -252,9 +252,10 @@ export class Bench{
  loop(now){this.raf=requestAnimationFrame(this.loop);
   // fast screens (120 Hz and more): every second picture is enough and halves the work
   this.gap+=(Math.min(40,now-this.beat)-this.gap)*0.1;this.beat=now;this.skip=this.gap<9.5&&!this.skip;if(this.skip)return;
-  const dt=Math.min(0.1,(now-this.last)/1000);this.last=now;if(!this.w)return;
+  // movements keep their real length on a slow computer; the simulation takes at most 0.1 s at a time
+  const real=Math.min(0.4,(now-this.last)/1000),dt=Math.min(0.1,real);this.last=now;if(!this.w)return;
   this.emit('tick',dt);
-  for(const a of [...this.anims]){a.t+=dt*1000;const k=Math.min(1,a.t/a.ms);a.f(k);this.dirty=true;if(k>=1){this.anims.delete(a);a.done(true);}}
+  for(const a of [...this.anims]){a.t+=real*1000;const k=Math.min(1,a.t/a.ms);a.f(k);this.dirty=true;if(k>=1){this.anims.delete(a);a.done(true);}}
   if(this.spin){const o=this.camera.position.clone().sub(this.controls.target).applyAxisAngle(V(0,1,0),this.spin*dt);this.camera.position.copy(this.controls.target).add(o);this.camera.lookAt(this.controls.target);this.dirty=true;}
   if(!this.cam||!this.anims.has(this.cam)){if(this.controls.update())this.dirty=true;}
   if(this.live){for(const e of this.parts.values()){const s=this.state(e.part.id);if(s){e.model.update(s,dt);}}this.updateLamps();this.flow?.(dt);this.dirty=true;}

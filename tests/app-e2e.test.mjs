@@ -60,8 +60,9 @@ test('the free bench: parts, wires with real clicks, starter sketch, run, undo, 
 test('phone: the free bench zooms in with the first tap and takes the hole with the second', async () => {
   for (const [phone, reduced] of [[390, true], [320, false]]) {
     const page = await open('#/bench', { phone, locale: 'tr-TR', reduced }); await page.waitForFunction(() => window.__free?.bench.parts.size === 2, null, WAIT);
-    const pos = k => page.evaluate(k => { const s = __free.bench.pinScreen(k); return [s.x, s.y]; }, k), far = () => page.evaluate(() => { __free.far(); }), tap = async k => { await page.touchscreen.tap(...await pos(k)); await page.waitForTimeout(700); assert.equal(await page.evaluate(() => !!__free.near), true, 'comes closer'); await page.touchscreen.tap(...await pos(k)); await page.waitForTimeout(700); };
-    await tap('uno:13'); await far(); await page.waitForTimeout(700); await tap('bb:a10'); assert.deepEqual(await page.evaluate(() => __free.d.wires.map(w => [w.a, w.b])), [['uno:13', 'bb:a10']]); assert.equal(await fits(page), true); await page.done();
+    // wait for the camera itself: a slow computer needs longer for the same flight
+    const pos = k => page.evaluate(k => { const s = __free.bench.pinScreen(k); return [s.x, s.y]; }, k), far = () => page.evaluate(() => { __free.far(); }), still = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => !__free.bench.anims.size && !__free.bench.pending, null, WAIT); await page.waitForTimeout(150); }, tap = async k => { await page.touchscreen.tap(...await pos(k)); await still(); assert.equal(await page.evaluate(() => !!__free.near), true, 'comes closer'); await page.touchscreen.tap(...await pos(k)); await still(); };
+    await tap('uno:13'); await far(); await still(); await tap('bb:a10'); assert.deepEqual(await page.evaluate(() => __free.d.wires.map(w => [w.a, w.b])), [['uno:13', 'bb:a10']]); assert.equal(await fits(page), true); await page.done();
   }
 });
 
