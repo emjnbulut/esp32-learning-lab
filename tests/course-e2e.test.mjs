@@ -7,11 +7,11 @@ const upTo = id => ({ 'pin-by-pin-progress-v1': { version: 1, completed: lessons
 const bench = (page, id) => page.waitForFunction(id => window.__free?.task?.l.id === id && __free.bench.shown, id, WAIT), done = page => page.evaluate(() => JSON.parse(localStorage.getItem('pin-by-pin-progress-v1') || '{}').completed || []);
 const type = (page, code) => page.evaluate(c => { document.querySelector('.ed-text').value = c; document.querySelector('.ed-text').dispatchEvent(new Event('input')); }, code);
 
-test('the path: the first task is open, the others wait, and it fits a small phone in both languages', async () => {
+test('the path: every task is open, the first one is suggested, and it fits a small phone in both languages', async () => {
   for (const [locale, phone] of [['en-US', 0], ['tr-TR', 360]]) {
     const page = await open('#/course', { locale, phone }); await page.waitForSelector('.unit'); assert.equal(await page.locator('.unit').count(), 9); assert.equal(await fits(page), true);
-    assert.equal(await page.locator('a.step').count(), 1); assert.equal(await page.locator('.step.now').getAttribute('href'), '#/lesson/hello'); assert.ok(await page.locator('.step.locked').count() > 40);
-    await page.goto(BASE + '#/lesson/blink'); await page.waitForSelector('.toast'); assert.match(page.url(), /#\/course$/); await page.done();
+    const steps = await page.locator('.step').count(); assert.ok(steps > 40); assert.equal(await page.locator('a.step').count(), steps); assert.equal(await page.locator('.checkpoint a.btn').count(), 9); assert.equal(await page.locator('.lock').count(), 0); assert.equal(await page.locator('.step.now').getAttribute('href'), '#/lesson/hello');
+    await page.click('[data-id="blink"]'); await page.waitForFunction(() => window.__free?.task, null, WAIT); assert.match(page.url(), /#\/lesson\/blink$/); await page.done();
   }
 });
 

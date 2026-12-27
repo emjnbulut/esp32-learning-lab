@@ -5,17 +5,17 @@ import { highlight } from '../editor.mjs';
 import { play } from '../sound.mjs';
 import { kind, videos } from './course.mjs';
 
-const byId = id => C.lessons.find(l => l.id === id), isTask = id => byId(id)?.type === 'mission' && C.isOpen(id, C.progress()) && !C.needs2D(id);
+const byId = id => C.lessons.find(l => l.id === id), isTask = id => byId(id)?.type === 'mission' && C.isOpen(id) && !C.needs2D(id);
 export const fullScreen = ([id]) => isTask(id), ownHeader = true;
 export default async function page(main, { params: [id, guided], navigate, loadBench }) {
   const l = byId(id);
-  if (!l || !C.isOpen(id, C.progress())) { navigate.replace('#/course'); if (l) toast(T('This task opens when the ones before it are done.', 'Bu görev, önceki görevler bitince açılır.')); navigate.render(); return null; }
+  if (!l) { navigate.replace('#/course'); navigate.render(); return null; }   // units that wait for their video
   if (l.type === 'quiz') return question(main, l, navigate); if (l.type === 'checkpoint') return checkpoint(main, l, navigate);
   if (C.needs2D(id)) { location.replace('./course.html#/lesson/' + id); return null; }
   main.innerHTML = `<div class="loading" role="status">${T('Setting up the bench…', 'Masa hazırlanıyor…')}</div>`;
   const Bench = await loadBench(); return guided ? guide(main, l, { Bench, navigate }) : mission(main, l, { Bench, navigate });
 }
-const after = id => { const p = C.progress(), i = C.lessons.findIndex(l => l.id === id); return C.lessons.slice(i + 1).find(l => l.type !== 'checkpoint' && !p.completed.includes(l.id) && C.isOpen(l.id, p)) || C.next(p); };
+const after = id => { const p = C.progress(), i = C.lessons.findIndex(l => l.id === id); return C.lessons.slice(i + 1).find(l => l.type !== 'checkpoint' && !p.completed.includes(l.id)) || C.next(p); };
 const nextLink = id => { const n = after(id); return n ? `<a class="btn main big" href="#/lesson/${n.id}">${T('Next', 'Sıradaki')}: ${esc(C.titleOf(n))}${icon('arrow')}</a>` : `<a class="btn main big" href="#/course">${T('Back to the course', 'Kursa dön')}</a>`; };
 const head = l => { const u = C.open.find(u => u.id === l.unit); return `<p class="crumbs"><a class="link" href="#/course">${icon('back', 18)}${T('ESP32 course', 'ESP32 kursu')}</a><span>${T(`Unit ${u.id}`, `Ünite ${u.id}`)}: ${esc(C.unitText(u).title)}</span></p>`; };
 const codeBox = c => (c ? `<pre class="ask-code" tabindex="0"><code>${highlight(C.codeOf(c))}</code></pre>` : '');
@@ -46,7 +46,7 @@ function checkpoint(main, l) {
     main.innerHTML = `<div class="wrap ask">${head(l)}<h1 tabindex="-1">${esc(c.title)}</h1><p class="lead">${md(c.intro)}</p><p class="quiet">${T(`${l.pass} of ${qs.length} right answers pass.`, `Geçmek için ${qs.length} sorudan ${l.pass} doğru gerekir.`)}</p>
      <ol class="questions">${qs.map((q, i) => { const k = q.choices?.length, order = q.choices && q.choices.map((_, n) => (n + shift(i)) % k); return `<li class="${result ? (result[i] ? 'yes' : 'no') : ''}"><h3>${md(q.q)}</h3>${codeBox(q.code)}${q.choices ? `<div class="choices" role="group" aria-label="${T('Answers', 'Cevaplar')}">${order.map((n, at) => `<button data-do="pick" data-arg="${i}-${n}" aria-pressed="${answers[i] === n}" class="${result && n === q.answer ? 'yes' : result && answers[i] === n ? 'no' : ''}" ${result ? 'disabled' : ''}><i>${'ABCDE'[at]}</i><span>${md(q.choices[n])}</span></button>`).join('')}</div>` : `<label class="type-in"><input inputmode="decimal" autocomplete="off" data-in="${i}" value="${esc(answers[i] ?? '')}" ${result ? 'disabled' : ''} aria-label="${T('Your answer', 'Cevabın')}" placeholder="${T('Your answer', 'Cevabın')}">${q.unit ? `<span>${esc(C.t(q.unit))}</span>` : ''}</label>`}
        ${result ? `<p class="why-line">${result[i] ? '' : `<b>${T('Answer', 'Cevap')}: ${q.choices ? md(q.choices[q.answer]) : esc(fmt(q.answer) + (q.unit ? ' ' + C.t(q.unit) : ''))}</b> `}${md(q.explain)}</p>` : ''}</li>`; }).join('')}</ol>
-     <div class="say ${result ? (won ? 'yes' : 'no') : ''}" role="status">${result ? (won ? T(`${score} of ${qs.length} right. The unit is passed and the next one is open.`, `${qs.length} sorudan ${score} doğru. Ünite geçildi, sıradaki açıldı.`) : T(`${score} of ${qs.length} right, ${l.pass} are needed. Read the explanations, then answer the open ones again.`, `${qs.length} sorudan ${score} doğru, ${l.pass} gerekiyor. Açıklamaları oku, sonra kalanları yeniden yanıtla.`)) : ''}</div>
+     <div class="say ${result ? (won ? 'yes' : 'no') : ''}" role="status">${result ? (won ? T(`${score} of ${qs.length} right. The unit is passed.`, `${qs.length} sorudan ${score} doğru. Ünite geçildi.`) : T(`${score} of ${qs.length} right, ${l.pass} are needed. Read the explanations, then answer the open ones again.`, `${qs.length} sorudan ${score} doğru, ${l.pass} gerekiyor. Açıklamaları oku, sonra kalanları yeniden yanıtla.`)) : ''}</div>
      <div class="row wrap-row">${won ? nextLink(l.id) : `<button class="btn main big" data-do="${result ? 'again' : 'grade'}">${result ? T('Try the rest again', 'Kalanları yeniden dene') : T('Check my answers', 'Cevaplarımı kontrol et')}</button>`}</div></div>`; ready();
   };
   const ready = () => { const b = main.querySelector('[data-do=grade]'); if (b) b.disabled = qs.some((_, i) => String(answers[i] ?? '').trim() === ''); };
