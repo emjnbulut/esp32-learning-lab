@@ -114,7 +114,6 @@ export const TR={
  '01 · ESP32 BASICS':'01 · ESP32 TEMELLERİ',
  'COMPLETED':'TAMAMLANDI',
  ', completed':', tamamlandı',
- ', complete the previous tasks first':', önce önceki görevleri tamamla',
  'NEXT STEP':'SIRADAKİ ADIM',
  'MIN':'DK',
  'COMING UP':'YOLUN DEVAMINDA',
@@ -295,25 +294,25 @@ export const TR={
  'no pull-up':'pull-up yok'
 };
 Object.assign(TR_LESSONS,{
- check1:{title:'Ünite 1 sınavı',tag:'ÜNİTE SINAVI',intro:'setup(), loop() ve Serial Monitor sana tanıdık mı? Bu sınavı geçersen Ünite 2 hemen açılır.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
+ check1:{title:'Ünite 1 sınavı',tag:'ÜNİTE SINAVI',intro:'setup(), loop() ve Serial Monitor sana tanıdık mı? Bu sınavı geçersen “Devam et” seni doğrudan Ünite 2’ye götürür.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
   {q:'İlk 5 saniyede bu program ne yazdırır?',choices:['0, 2, 4','1, 2, 3, 4, 5','2000, 4000'],explain:'millis() başlangıçtan beri geçen milisaniyeyi sayar. 1000’e bölünce tam saniye olur ve loop 2 saniyede bir çalışır: 0, 2, 4.'},
   {q:'loop() bir satır yazdırıyor, sonra delay(250) çağırıyor. Saniyede kaç satır?',explain:'1000 ms / 250 ms = saniyede 4 satır (yazdırmanın kendisi neredeyse hiç zaman almaz).'},
   {q:'Serial Monitor yazı yerine rastgele semboller gösteriyor. En olası sebep?',choices:['Monitördeki baud değeri Serial.begin() ile aynı değil','USB kablosu çok uzun','loop() boş'],explain:'İki taraf aynı hızı kullanmalı. Kodda 115200 varsa monitörde de 115200 seçilir.'},
   {q:'Hangisi doğru?',choices:['pinMode() bir GPIO’yu giriş ya da çıkış yapar','digitalWrite() GND’yi kapatabilir','3V3 koddan kapatılabilir'],explain:'GPIO’lar programlanabilen pinlerdir. GND ve 3V3 sabittir: toprak ve besleme.'},
   {q:'loop() içinde yalnızca iki kez delay(1000); var. loop() bir turu kaç saniye sürer?',explain:'İki bekleme toplanır: 1000 ms + 1000 ms = 2 sn.'}]},
- check2:{title:'Ünite 2 sınavı',tag:'ÜNİTE SINAVI',intro:'Breadboard’u ve Ohm kanununu biliyor musun? Bu sınavı geçersen Ünite 3 hemen açılır.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
+ check2:{title:'Ünite 2 sınavı',tag:'ÜNİTE SINAVI',intro:'Breadboard’u ve Ohm kanununu biliyor musun? Bu sınavı geçersen “Devam et” seni doğrudan Ünite 3’e götürür.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
   {q:'Aynı devre (3V3’ten 3,3 V, 2 V kırmızı LED) ama 330 Ω dirençle. Yaklaşık kaç mA akar?',explain:'(3,3 − 2) / 330 = 1,3 / 330 ≈ 0,0039 A, yani yaklaşık 3,9 mA. Büyük direnç daha az akım ve daha sönük LED demek.'},
   {q:'Direnç a4–a7’de, LED’in + bacağı a7’de, − bacağı a8’de. GPIO 23’ten gelen kablo nereye gitmeli?',choices:['c4','c7','f4'],explain:'GPIO 23 direncin boştaki ucuna ulaşmalı: a–e grubundaki 4. sütun. 7. sütun direnci atlar; f4 diğer gruptadır.'},
   {q:'LED’i dirençsiz olarak doğrudan GPIO 23 ile GND arasına bağlarsan ne olur?',choices:['Çok akım akar; LED ve pin zarar görebilir','Hiçbir şey, LED kendi akımını sınırlar','LED daha verimli yanar'],explain:'LED iletime geçince akımı neredeyse hiç sınırlamaz. Güvenli akımı direnç belirler.'},
   {q:'3,3 V pinde 2 V’luk bir LED için yaklaşık 10 mA veren direnç kaç Ω?',explain:'R = (3,3 − 2) / 0,010 = 130 Ω. Uygulamada bir üst standart değer seçilir, örneğin 150 Ω.'},
   {q:'İki kablo d12 ve h12’de bitiyor. Birbirlerine bağlılar mı?',choices:['Hayır: d a–e grubunda, h f–j grubunda','Evet: sütun numarası aynı','Sadece kart çalışırken'],explain:'Ortadaki kanal her sütunu iki ayrı gruba böler.'}]},
- check3:{title:'Ünite 3 sınavı',tag:'ÜNİTE SINAVI',intro:'LED bağlayıp yakıp söndürmeyi zaten biliyor musun? Bu sınavı geçersen Ünite 4 hemen açılır.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
+ check3:{title:'Ünite 3 sınavı',tag:'ÜNİTE SINAVI',intro:'LED bağlayıp yakıp söndürmeyi zaten biliyor musun? Bu sınavı geçersen “Devam et” seni doğrudan Ünite 4’e götürür.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
   {q:'LED saniyede 5 tam yanıp sönme yapmalı, iki eşit bekleme ile. delay değeri kaç ms?',explain:'Bir döngü 1000 / 5 = 200 ms; iki eşit yarıya bölünür: 100 ms açık, 100 ms kapalı.'},
   {q:'Bu loop ile ne görürsün?',choices:['Saniyede bir kısa parlama','Sürekli yanan bir ışık','Saniyede iki parlama'],explain:'100 ms açık, 900 ms kapalı: her saniye bir kısa parlama.'},
   {q:'delay(250) açık ve delay(750) kapalı. LED zamanın yüzde kaçında yanar?',explain:'250 / (250 + 750) = 0,25, yani %25.'},
   {q:'pinMode(LED_PIN, OUTPUT) satırını unuttun. Muhtemelen ne olur?',choices:['LED sönük kalır ya da hiç yanmaz: pin çıkış olarak sürülmüyor','Hiçbir şey, pinler zaten çıkıştır','Kart yeniden başlar'],explain:'pinMode(…, OUTPUT) olmadan pin sürülmez; digitalWrite() LED’i düzgün besleyemez.'},
   {q:'Bağlantı: GPIO 23 → direnç → LED − bacağı, LED + bacağı → GND. LED yanmıyor. Çözüm?',choices:['LED’i ters çevir','Daha büyük direnç kullan','İkinci bir delay() ekle'],explain:'Akım uzun bacaktan (+, anot) girmeli. Ters takılan LED akımı engeller.'}]},
- check4:{title:'Ünite 4 sınavı',tag:'ÜNİTE SINAVI',intro:'INPUT_PULLUP, debounce ve millis() sana rahat mı geliyor? Bu sınavı geçersen Ünite 5 hemen açılır.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
+ check4:{title:'Ünite 4 sınavı',tag:'ÜNİTE SINAVI',intro:'INPUT_PULLUP, debounce ve millis() sana rahat mı geliyor? Bu sınavı geçersen “Devam et” seni doğrudan Ünite 5’e götürür.',hint:'Sorularda ipucu yok. Kontrol ettikten sonra her sorunun açıklaması görünür.',questions:[
   {q:'INPUT_PULLUP ve GND’ye giden bir butonla hangi koşul “basıldı” demektir?',choices:['digitalRead(pin) == LOW','digitalRead(pin) == HIGH','pinMode(pin, OUTPUT)'],explain:'Pull-up pini HIGH tutar; basınca pin GND’ye bağlanır ve LOW okunur.'},
   {q:'lastChange = 4980 ve now = 5020. 50 ms debounce ile yeni bir değişimin kabulüne kaç ms kaldı?',explain:'5020 − 4980 = 40 ms geçti. 50 − 40 = 10 ms kaldı.'},
   {q:'Buton burada neden tepkisiz hissettiriyor?',choices:['Buton 2 saniyede yalnızca bir kez okunuyor','INPUT_PULLUP çok zayıf','digitalWrite() butonu engelliyor'],explain:'İki delay loop()’u 2 saniye dondurur; buton her turda yalnızca bir kez kontrol edilir.'},
@@ -336,9 +335,8 @@ Object.assign(TR,{
  'Blink with delay()':'delay() ile yanıp sön',
  'Button → LED':'Buton → LED',
  'Unit {u} passed.':'Ünite {u} geçildi.',
- 'Every lesson of this unit is open now, and so is the next unit.':'Bu ünitenin bütün dersleri ve sıradaki ünite artık açık.',
- 'Every lesson of this unit is open now.':'Bu ünitenin bütün dersleri artık açık.',
- 'Passed · every lesson of this unit is open.':'Geçildi · bu ünitenin bütün dersleri açık.',
+ 'You know this unit. “Continue” goes on with the next one.':'Bu üniteyi biliyorsun. “Devam et” bir sonrakiyle sürer.',
+ 'Passed · you know this unit.':'Geçildi · bu üniteyi biliyorsun.',
  'Already know this? Test out: {n} questions, {pass} to pass.':'Bunları biliyor musun? Sınavla geç: {n} soru, geçmek için {pass}.',
  'Retake':'Tekrar çöz',
  'Take the checkpoint':'Sınava gir',

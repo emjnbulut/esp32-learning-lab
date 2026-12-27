@@ -23,7 +23,7 @@ export const progress = () => sanitizeProgress(load(STORAGE_KEY, {}));
 export const saveProgress = p => save(STORAGE_KEY, p);
 export const share = p => releasedProgress(p);
 export const next = p => nextLesson(p);
-export const isOpen = (id, p) => lessons.some(l => l.id === id) && canOpen(id, p);
+export const isOpen = id => lessons.some(l => l.id === id) && canOpen(id);
 export const passed = (u, p) => unitPassed(u, p);
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export function finish(id) { const p = complete(progress(), id, day()); saveProgress(p); return p; }

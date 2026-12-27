@@ -21,7 +21,7 @@ async function movePart(page,id,toKey){// drag a part by its body so that its an
  await page.mouse.move(sx,sy);await page.mouse.down();await page.mouse.move(sx+(tx-ax)/2,sy+(ty-ay)/2,{steps:5});await page.mouse.move(sx+tx-ax,sy+ty-ay,{steps:5});await page.mouse.up();}
 
 test('home: the path starts with a hands-on project and loads without errors',async()=>{const page=await open();await page.waitForSelector('.lesson-node');
- assert.match(await page.locator('.lesson-node').first().innerText(),/BUILD[\s\S]*Hello, ESP32!/);assert.equal(await page.locator('[data-lesson="serial"].lesson-node').isDisabled(),true);assert.deepEqual(page.errors,[]);await page.close();});
+ assert.match(await page.locator('.lesson-node').first().innerText(),/BUILD[\s\S]*Hello, ESP32!/);assert.equal(await page.locator('.lesson-node:disabled').count(),0);assert.deepEqual(page.errors,[]);await page.close();});
 
 test('mission 1: type the code, run it, goals turn green, complete it',async()=>{const page=await open('#/lesson/hello');await lab(page);assert.equal(await goalsOk(page),0);
  await page.fill('#ed-text',MISSIONS.hello.solution.code);await page.click('#lab-run');await page.waitForFunction(()=>document.querySelectorAll('.goal.ok').length===3,null,{timeout:8000});
@@ -96,8 +96,7 @@ test('move tool: drag a wire end to another hole; the wire tool shows the connec
  const [tx,ty]=await page.evaluate(()=>document.querySelector('#lab-root').__lab.pinScreen('bb:j6'));await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(tx,ty,{steps:6});await page.mouse.up();
  assert.equal(await page.evaluate(([i,e])=>document.querySelector('#lab-root').__lab.diagram.wires[i][e],[i,end]),'bb:j6');await page.click('#lab-undo');assert.equal(await page.evaluate(([i,e])=>document.querySelector('#lab-root').__lab.diagram.wires[i][e],[i,end]),from);assert.deepEqual(page.errors,[]);await page.close();});
 
-test('lessons unlock one after another for everyone: no URL or sign-in opens them early',async()=>{for(const h of ['#/review','#/owner']){const page=await open(h);await page.waitForSelector('.lesson-node');assert.equal(await page.locator('[data-lesson="speed"].lesson-node').isDisabled(),true,h);assert.equal(await page.locator('.review-banner,#owner-form').count(),0,h);await page.close();}
- const page=await open('#/lesson/speed');await page.waitForSelector('.lesson-node');assert.equal(await page.locator('.mission-panel').count(),0,'a locked lesson is not opened');assert.deepEqual(page.errors,[]);await page.close();});
+test('no lesson is locked: a visitor opens any task by link or from the path',async()=>{const direct=await open('#/lesson/speed');await direct.waitForSelector('.mission-panel');assert.deepEqual(direct.errors,[]);await direct.close();const page=await open();await page.click('[data-lesson="speed"].lesson-node');await page.waitForSelector('.mission-panel');assert.deepEqual(page.errors,[]);await page.close();});
 
 test('a your-turn task starts from the learner own work on the project before it',async()=>{const page=await open('#/lesson/blink2',{completed:[...U1,...U2,'blink']});await lab(page);
  assert.match(await page.locator('.mission-panel .eyebrow').innerText(),/YOUR TURN/);const code=await page.inputValue('#ed-text');assert.ok(code.includes('delay(500)'),'starts from the blink solution');
@@ -114,7 +113,7 @@ test('a second breadboard can be added, moved on its own, and old duplicate ids 
  await page.evaluate(()=>{const ps=JSON.parse(localStorage.getItem('pin-by-pin-projects-v1'));const d=ps.list[0].diagram;d.parts.push({id:'bb',type:'breadboard',x:400,y:0,rot:0,attrs:{}});localStorage.setItem('pin-by-pin-projects-v1',JSON.stringify(ps));});
  await page.reload();await lab(page);const ids2=await page.evaluate(()=>document.querySelector('#lab-root').__lab.diagram.parts.map(p=>p.id));assert.equal(new Set(ids2).size,ids2.length);assert.deepEqual(page.errors,[]);await page.close();});
 
-test('the public site: only released units are open, the rest wait for their video',async()=>{const P2=PORT+700;const srv=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(P2),RELEASE_ALL:''},stdio:['ignore','pipe','inherit']});await new Promise(r=>srv.stdout.once('data',r));
+test('the public site: only released units are open, the rest wait for their video',async()=>{const P2=PORT+900;const srv=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(P2),RELEASE_ALL:''},stdio:['ignore','pipe','inherit']});await new Promise(r=>srv.stdout.once('data',r));
  try{const context=await browser.newContext({locale:'en-US',viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${P2}/course.html`);await page.waitForSelector('.lesson-node');
   assert.equal(await page.locator('.unit').count(),9);assert.equal(await page.locator('.upcoming').count(),9);assert.match(await page.locator('.upcoming').first().innerText(),/Reflex game 2\.0/);
   const links=await page.locator('.unit .episode-link').evaluateAll(as=>as.map(a=>a.getAttribute('href')));assert.equal(links.length,10,'nine episodes and recap 1');assert.ok(links.every(h=>/^https:\/\/youtu\.be\/[\w-]{11}$/.test(h)),links.join(' '));assert.ok(links.includes('https://youtu.be/9B71hQRCbsM'));assert.match(await page.locator('.upcoming').first().innerText(),/WAITING FOR THE VIDEO/);assert.equal(await page.locator('[data-lesson="ldr"]').count(),0);
