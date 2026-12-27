@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
 const files = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 const run = (args, env = {}) => { const r = spawnSync(process.execPath, args, { stdio: 'inherit', env: { ...process.env, ...env } }); if (r.status) process.exit(r.status || 1); };
-for (const f of ['dist/index.html', 'dist/course.html', 'dist/style.css', 'dist/course.css', 'dist/favicon.svg', 'dist/vendor/three.mjs']) if (!fs.existsSync(f)) throw new Error('Missing ' + f);
+for (const f of ['dist/index.html', 'dist/course.html', 'dist/style.css', 'dist/course.css', 'dist/favicon.svg', 'dist/vendor/three.mjs', 'dist/bench3d/room.bin']) if (!fs.existsSync(f)) throw new Error('Missing ' + f);
 // every import and every stylesheet has to exist with exactly this spelling: the web server is case-sensitive, Windows is not
 const all = new Set(files('dist').map(f => f.replaceAll('\\', '/')));
 for (const f of [...all].filter(f => f.endsWith('.mjs') && !f.includes('/vendor/'))) {

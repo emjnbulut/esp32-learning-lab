@@ -25,8 +25,17 @@ function takeRenderer(){
  setAnisotropy(Math.min(8,r.capabilities.getMaxAnisotropy()));return r;
 }
 function giveRenderer(r){r.domElement.remove();if(spare||r.getContext().isContextLost()){r.dispose();r.forceContextLoss?.();}else spare=r;}
+// The light of the room is baked into a file (tools/content/room.mjs): computing it blocks a first visit for up to 1.5 s.
+const baked=await (async()=>{try{const a=await fetch(new URL('./room.bin',import.meta.url));if(!a.ok)return null;return new Uint16Array(await new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}catch{return null;}})();
 const rooms=new WeakMap();
-function room(r,fresh=false){if(fresh||!rooms.has(r)){const pm=new THREE.PMREMGenerator(r),sc=new THREE.RoomEnvironment();rooms.set(r,pm.fromScene(sc,0.04).texture);sc.dispose?.();pm.dispose();}return rooms.get(r);}
+function room(r,fresh=false){if(!fresh&&rooms.has(r))return rooms.get(r);const pm=new THREE.PMREMGenerator(r);let t=null;try{t=fromFile(r,pm);}catch{}
+ if(!t){const sc=new THREE.RoomEnvironment();t=pm.fromScene(sc,0.04).texture;sc.dispose?.();}rooms.set(r,t);return t;}
+function fromFile(r,pm){if(!baked)return null;const [size,levels]=baked;pm._setSize(size);const t=pm._allocateTarget();if(t.width!==size||t.texture.mipmaps.length!==levels)return null;
+ r.initRenderTarget(t);const gl=r.getContext(),tex=r.properties.get(t.texture).__webglTexture;if(!tex)return null;r.state.bindTexture(gl.TEXTURE_CUBE_MAP,tex);let at=2;
+ const put=(k,f,m,d)=>gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+f,k,0,0,m,m,gl.RGBA,gl.HALF_FLOAT,d);
+ for(let k=1;k<levels;k++)for(let f=0;f<6;f++){const m=size>>k,n=m*m,d=new Uint16Array(n*4);for(let c=0;c<3;c++)for(let i=0,v=0;i<n;i++){v=v+baked[at++]&65535;d[i*4+c]=v<<3;}for(let i=3;i<d.length;i+=4)d[i]=15360;put(k,f,m,d);
+  if(k===1){const src=new Uint32Array(d.buffer),out=new Uint32Array(n*8);for(let y=0;y<m*2;y++)for(let x=0;x<m*2;x++){const q=(y*m*2+x)*2,o=((y>>1)*m+(x>>1))*2;out[q]=src[o];out[q+1]=src[o+1];}put(0,f,m*2,new Uint16Array(out.buffer));}}
+ r.state.unbindTexture();return t.texture;}
 // A compiled shader is thrown away with its last material. Ghosts and markers come and go, so keep every shader.
 function keepShaders(r){for(const p of r.info.programs)if(!p.kept){p.kept=true;p.usedTimes++;}}
 
