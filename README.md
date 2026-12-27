@@ -1,9 +1,13 @@
 # Pin by Pin Lab
 
-Free, hands-on ESP32 learning in the browser, following [ESP32 From Zero](https://github.com/emjnbulut/pinbypinlab#esp32-from-zero), one of the courses in the [Pin by Pin Lab](https://github.com/emjnbulut/pinbypinlab) repository.
-Learners write real Arduino code, wire a circuit on a breadboard and press Run — like Wokwi, but built around the
-course: every unit is a series of projects from the episodes, with goals that are checked live while the circuit runs.
-English by default, Turkish with the EN/TR switch.
+**See inside it. Then build it.** Arduino projects on a 3D bench, in the browser: every part, every wire and every line of code.
+
+- **Guided projects** (`#/builds`): place each part and wire yourself on the screen, follow along with a real kit, or watch it being built. The code grows piece by piece: written for you, with gaps, or typed by you. Then it runs in the simulator, and an Uno sketch can be written to the real board over USB (Chrome or Edge).
+- **Parts** (`#/parts`): how each part works, its pins, numbers and typical mistakes, with a live circuit.
+- **Free bench** (`#/bench`): build anything, get faults explained, share it as a link, or turn it into a step-by-step guide.
+- **ESP32 course** (`#/course`): the units that follow the [ESP32 From Zero](https://github.com/emjnbulut/pinbypinlab#esp32-from-zero) videos, on the same 3D bench: tasks with live goals, guided wiring, questions, checkpoints, notebook and backup. Addresses of the first version (`#/lesson/...`) and its saved progress keep working. `course.html` is the earlier 2D version, kept for browsers without 3D.
+
+English and Turkish. No account, no tracking; progress stays in the browser.
 
 **Live site:** https://emjnbulut.github.io/esp32-learning-lab/ (units 1–9 are open, one per published episode, each with a link to its video; later units open as their videos are published)
 
@@ -15,12 +19,21 @@ Requires Node.js 20+. The site itself has no dependencies or build step; Playwri
 npm run dev     # local preview on http://127.0.0.1:4177
 npm run check   # syntax + unit tests (interpreter, circuit solver, missions, model, translations)
 npm install     # once, for browser tests
-npm run e2e     # Playwright regression suite (Chromium)
+npm run e2e     # Playwright: course and new site (Chromium)
+COMPILE=1 node --test tests/sim2/builds.test.mjs   # compiles every project sketch with arduino-cli
 ```
 
 `dist/` is the complete static website and works under a hosting subdirectory.
 
-## What is inside (1.5)
+## Where things are (2.0)
+
+- `dist/app/`: pages, guided player (`player/`), free bench (`bench/`), editor and controls.
+- `dist/bench3d/`: the 3D bench and the models of all parts (three.js, built in code, no model files).
+- `dist/content/builds/`: one file per project. After adding one run `node tools/content/index.mjs`, `node tools/content/thumbs.mjs builds` and `node tools/real/build-hex.mjs`. Format and writing rules: `docs/V2_SPEC.md`.
+- `dist/content/parts/`: one page per part. `dist/content/explain.mjs`: explains a line of code.
+- `dist/sim/`: simulator (language, circuit solver, devices, libraries) and the circuit doctor. `dist/real/`: upload over USB. The upload is tested against a simulated bootloader only.
+
+## The course (1.5)
 
 - **Simulator** (`dist/sim/`): an Arduino C/C++ subset interpreter with compiler-style errors and virtual time
   (`arduino.mjs`); parts, nets and a DC solver with diodes (`circuit.mjs`); the runtime that connects sketch and
@@ -39,8 +52,7 @@ npm run e2e     # Playwright regression suite (Chromium)
 
 The interpreter supports the Arduino subset used by the course: types (int, long, unsigned long, byte, bool, char,
 float, String), arrays, functions, control flow, `#define`, `Serial` (output plus buffered byte, text and number reads), digital and analog I/O,
-`millis`/`delay`, `map`/`constrain`, `tone`, `Preferences` (values survive Restart in the lab, like flash on a real board). It is not a full C++ compiler: pointers, structs, general classes and
-most other libraries are reported as unsupported. GPIO edge interrupts and simplified DHT, SSD1306, WiFi and WebServer APIs are modeled. The circuit solver is DC with piecewise-linear diodes (LED forward voltages,
+`millis`/`delay`, `map`/`constrain`, `tone`, `Preferences` (values survive Restart in the lab, like flash on a real board). It is not a full C++ compiler: own classes, templates and libraries it does not know are reported as unsupported. GPIO edge interrupts and simplified DHT, SSD1306, WiFi and WebServer APIs are modeled. The circuit solver is DC with piecewise-linear diodes (LED forward voltages,
 ~10 Ω GPIO output resistance, 45 kΩ pull-ups); PWM brightness is averaged by duty cycle.
 
 ## Releasing units

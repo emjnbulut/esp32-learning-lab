@@ -1,0 +1,62 @@
+{
+  "barrier": {
+    "bytes": 2552,
+    "sha256": "50c0284f51565240fb1bfff4f7474bdb99b110d6700c1f1915fc412d0e27a5d7",
+    "built": "2026-12-27T01:17:53.979Z"
+  },
+  "blink": {
+    "bytes": 924,
+    "sha256": "0dbb4a82fc0894ce7024912856ec97fd7608f3e7f9c789e468b0e8dfdb7b0e99",
+    "built": "2026-12-27T01:17:53.191Z"
+  },
+  "dimmer": {
+    "bytes": 2554,
+    "sha256": "114a7b829f2a77ad1808e446c48768b31d8243ddaef36c4235bdec89182f9301",
+    "built": "2026-12-27T01:17:53.258Z"
+  },
+  "mood-lamp": {
+    "bytes": 2396,
+    "sha256": "0d0a2bdfeeaefff8d2795c8e2586bc3cba156375bb34c98d341efa418104307d",
+    "built": "2026-12-27T01:17:56.131Z"
+  },
+  "night-light": {
+    "bytes": 2422,
+    "sha256": "74bff88d4e678f38c3cdc655a83ded662c13c3aacd5a2cca9a32177409a9827a",
+    "built": "2026-12-27T01:17:56.179Z"
+  },
+  "parking-sensor": {
+    "bytes": 2532,
+    "sha256": "abf6c85cd9e82bc247ebe43ac501a7c35fb82942c0a2cd2493ed1da2148a3491",
+    "built": "2026-12-27T01:17:56.815Z"
+  },
+  "pocket-piano": {
+    "bytes": 2466,
+    "sha256": "6cee68afe02d40459b294deafcca1762346e9a8fdfd5e61f524134d842fe6a5f",
+    "built": "2026-12-27T01:17:59.247Z"
+  },
+  "radar": {
+    "bytes": 16876,
+    "sha256": "e3bb48a8e327425da3829fdb5d636fd2b21b307439ab99602d5cfe2714fd2eab",
+    "built": "2026-12-27T01:18:03.132Z"
+  },
+  "reaction-game": {
+    "bytes": 4846,
+    "sha256": "d688c91c6b653c0b7548d43bb0334d8f1319da1a6ddfa6a647d311e37c8ba90e",
+    "built": "2026-12-27T01:18:01.063Z"
+  },
+  "safe": {
+    "bytes": 6130,
+    "sha256": "435843cffa78c5701ba260900131ff49996fb519024504e87ead0012c729495e",
+    "built": "2026-12-27T01:18:03.597Z"
+  },
+  "thermometer": {
+    "bytes": 7448,
+    "sha256": "70b797866093e0545645a4090c52fa0e4ff2e625dbed9b45872a4a2f46768a5e",
+    "built": "2026-12-27T01:18:06.562Z"
+  },
+  "traffic-light": {
+    "bytes": 1054,
+    "sha256": "58f8617ca12e6c040011360bdf9ca1db1b444f661d841c73f7c8b8790ef603b7",
+    "built": "2026-12-27T01:18:05.993Z"
+  }
+}

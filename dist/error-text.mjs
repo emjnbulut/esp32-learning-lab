@@ -1,3 +1,4 @@
+import {MESSAGES_TR} from './sim/lang/messages-tr.mjs';
 // UI diagnostics: keep compiler messages and line/column data unchanged.
 const EXACT=new Set([
  "Serial2 is not connected to the USB Serial Monitor. Use Serial instead.",
@@ -300,6 +301,9 @@ const RULES=[
 const FALLBACK="The simulator could not run this code. Check the highlighted line and the technical details.";
 export const DIAGNOSTIC_KEYS=[...EXACT,...RULES.map(r=>r.key),FALLBACK];
 const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(match,key)=>Object.hasOwn(v,key)?v[key]:match);
+// The messages of the new compiler: {1} {2} in the English text become the changing parts of the pattern
+for(const [key] of MESSAGES_TR){const names=[];const re=new RegExp('^'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\\{(\d)\\\}/g,(_,n)=>(names.push(n),'(.+?)'))+'$');RULES.push({re,key,names});}
+
 export function explainError(message,t=s=>s){
  message=String(message);
  if(EXACT.has(message))return {text:t(message),details:null};

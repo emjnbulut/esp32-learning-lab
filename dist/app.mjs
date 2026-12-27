@@ -12,7 +12,8 @@ import {resolveDiagram} from './sim/circuit.mjs';
 const lessons=allLessons.filter(isReleased);
 const $=s=>document.querySelector(s);const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VERSION='1.5',LANG_KEY='pin-by-pin-lang',WORK_KEY='pin-by-pin-work-v1',PROJ_KEY='pin-by-pin-projects-v1';
+const VERSION='1.5',LANG_KEY='pin-by-pin-lang',WORK_KEY='pin-by-pin-work-v1',PROJ_KEY='pin-by-pin-projects-v1',BUILDS_KEY='pin-by-pin-builds-v1',KIT_KEY='pin-by-pin-kit-v1';
+const guided=()=>({builds:load(BUILDS_KEY,{}),kit:load(KIT_KEY,{})});
 const drafts=new DraftStore(()=>localStorage);
 let storageOK=true,p,lang='en';
 p=sanitizeProgress(drafts.read(STORAGE_KEY,{}));storageOK=drafts.saved;
@@ -173,15 +174,15 @@ function bind(){$('#storage-retry')?.addEventListener('click',()=>drafts.retry()
  $('#progress-file')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>100000)throw new Error();const value=JSON.parse(await f.text());if(value.version!==1||!Array.isArray(value.completed)||!Array.isArray(value.dates))throw new Error();const imported=sanitizeProgress(value);p=sanitizeProgress({completed:[...p.completed,...imported.completed],dates:[...p.dates,...imported.dates]});save();render();toast(t('Notebook merged into your current progress.'));}catch{toast(t('This file is not a valid Pin by Pin Lab notebook.'));}});
 
  $('#export-backup')?.addEventListener('click',()=>{try{
-  const backup=validateBackup({format:'pin-by-pin-backup',version:1,progress:p,work:load(WORK_KEY,{}),projects:load(PROJ_KEY,{current:null,list:[]})});
+  const backup=validateBackup({format:'pin-by-pin-backup',version:1,progress:p,work:load(WORK_KEY,{}),projects:load(PROJ_KEY,{current:null,list:[]}),guided:guided()});
   const text=JSON.stringify(backup,null,2);if(new Blob([text]).size>MAX_FILE_BYTES)throw Error();
   download('pin-by-pin-backup-'+today()+'.json',text,'application/json');
  }catch{toast(t('Could not create a full backup. Download your notebook and individual projects instead.'));}});
  $('#import-backup')?.addEventListener('click',()=>$('#backup-file').click());
  $('#backup-file')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{
   if(f.size>MAX_FILE_BYTES)throw Error();
-  const merged=mergeBackup({progress:p,work:load(WORK_KEY,{}),projects:load(PROJ_KEY,{current:null,list:[]})},JSON.parse(await f.text()));
-  try{persistEntries(localStorage,[[WORK_KEY,merged.work],[PROJ_KEY,merged.projects],[STORAGE_KEY,merged.progress]]);}
+  const merged=mergeBackup({progress:p,work:load(WORK_KEY,{}),projects:load(PROJ_KEY,{current:null,list:[]}),guided:guided()},JSON.parse(await f.text()));
+  try{persistEntries(localStorage,[[WORK_KEY,merged.work],[PROJ_KEY,merged.projects],[BUILDS_KEY,merged.guided.builds],[KIT_KEY,merged.guided.kit],[STORAGE_KEY,merged.progress]]);}
   catch{toast(t('Could not save this backup. Your existing data was kept. Download a copy before freeing browser storage.'));return;}
   p=merged.progress;drafts.acknowledge([WORK_KEY,PROJ_KEY,STORAGE_KEY]);render();toast(t('Backup restored. Your existing work has been kept.'));
  }catch{toast(t('This is not a valid Pin by Pin Lab backup (maximum 10 MB).'));}finally{e.target.value='';}});

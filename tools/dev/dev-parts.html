@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>parts under the lamp (development only)</title><link rel="stylesheet" href="./fonts/fonts.css"><style>html,body{margin:0;height:100%;background:#0e1626;font-family:Barlow;color:#fff}#b{position:absolute;inset:0}.b3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}.b3 canvas{width:100%;height:100%;display:block;outline:none}.b3-label{position:absolute;left:0;top:0;background:#fff;color:#111;padding:2px 6px;border-radius:4px;font-weight:600;font-size:12px}</style><div id="b"></div>
+<script type="module">
+// dev-parts.html?parts=servo,lcd1602&el=45&az=20&state={"servo":{"angle":120}}&pins=1&wire=1&zoom=servo
+import {CATALOG} from './sim/catalog.mjs';import {PARTS} from './sim/circuit.mjs';
+for(const [k,v] of Object.entries(CATALOG))if(!PARTS[k]&&v.pins)PARTS[k]={...v,label:v.label.en};
+await Promise.all(['600 20px "Barlow Semi Condensed"','700 20px "Barlow Semi Condensed"','500 20px "JetBrains Mono"'].map(f=>document.fonts.load(f)));
+const {Bench}=await import('./bench3d/bench.mjs');
+const q=new URLSearchParams(location.search),types=(q.get('parts')||'led').split(','),state=JSON.parse(q.get('state')||'{}'),attrs=JSON.parse(q.get('attrs')||'{}');
+for(const f of (q.get('file')||'').split(',').filter(Boolean)){const {register}=await import('./bench3d/models/index.mjs');register((await import(`./bench3d/models/${f}.mjs`)).default);}
+const parts=[],wires=[];let x=0;
+for(const t of types){const c=PARTS[t],[x0,y0,x1,y1]=c.box;
+ if(CATALOG[t]?.seat==='bb'||(!CATALOG[t]&&t!=='esp32'&&t!=='breadboard')){const bb={id:'bb_'+t,type:'breadboard',x:x+14,y:0};parts.push(bb,{id:t,type:t,x:bb.x+60,y:c.pins.some(p=>p[2]>40)?50:c.pins.some(p=>p[2]>=30)?70:60,rot:0,attrs:{...(c.attrs||{}),...(attrs[t]||{})}});if(q.has('wire'))wires.push({id:'w_'+t,a:bb.id+':a5',b:bb.id+':tp5',color:'red'});x+=360;}
+ else{parts.push({id:t,type:t,x:Math.round((x-x0)/10)*10,y:0,rot:0,attrs:{...(c.attrs||{}),...(attrs[t]||{})}});if(q.has('wire')){const bb='bbw';if(!parts.some(p=>p.id===bb))parts.push({id:bb,type:'breadboard',x:14,y:60,rot:0,attrs:{}});c.pins.slice(0,8).forEach((p,i)=>wires.push({id:'w_'+t+i,a:t+':'+p[0],b:bb+':c'+(3+i*2),color:['red','black','yellow','green','blue','orange','white','purple'][i]}));}x+=(x1-x0)+50;}}
+const b=window.bench=new Bench(document.getElementById('b'));b.setDiagram({parts,wires});
+b.run(id=>({power:true,on:true,...(attrs[id]||{}),...(state[id]||{})}));
+if(q.has('pins'))for(const p of parts)if(!p.type.startsWith('breadboard'))for(const n of PARTS[p.type].pins)b.mark(p.id+':'+n[0],n[0],{strong:false});
+await b.frame(q.get('zoom')?q.get('zoom').split(','):null,{ms:0,az:+(q.get('az')||18),el:+(q.get('el')||42)});
+window.ready=true;
+</script>

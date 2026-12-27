@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="./fonts/fonts.css"><style>html,body{margin:0;height:100%;background:#0e1626;font-family:Barlow}#b{position:absolute;inset:0}.b3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}.b3 canvas{width:100%;height:100%;display:block;outline:none}.b3-label{position:absolute;left:0;top:0;background:#fff;color:#111;padding:3px 8px;border-radius:4px;font-weight:600;font-size:13px}</style><div id="b"></div>
+<script type="module">
+import {CATALOG} from './sim/catalog.mjs';import {PARTS,resolveDiagram} from './sim/circuit.mjs';
+for(const [k,v] of Object.entries(CATALOG))if(!PARTS[k]&&v.pins)PARTS[k]={...v,label:v.label.en};
+await document.fonts.load('600 20px "Barlow Semi Condensed"');await document.fonts.load('500 20px "JetBrains Mono"');
+const {Bench}=await import('./bench3d/bench.mjs');
+const q=new URLSearchParams(location.search);const set=q.get('set')||'a';
+const D={
+a:resolveDiagram({parts:[{id:'uno',type:'uno',x:-60,y:-40,rot:90},{id:'bb',type:'breadboard',x:20,y:0},{id:'r1',type:'resistor',at:'bb:b10',attrs:{ohms:220}},{id:'led1',type:'led',at:'bb:c13',attrs:{color:'red'}},{id:'led2',type:'led',at:'bb:c18',attrs:{color:'green'}},{id:'btn',type:'button',at:'bb:e22'},{id:'pot',type:'pot',at:'bb:h3'},{id:'bz',type:'buzzer',at:'bb:h12'},{id:'rgb',type:'rgb',at:'bb:h17'}],wires:[{id:'w1',a:'uno:13',b:'bb:a10',color:'yellow'},{id:'w2',a:'bb:a14',b:'bb:tn14',color:'black'},{id:'w3',a:'uno:GND.1',b:'bb:tn2',color:'black'},{id:'w4',a:'uno:5V',b:'bb:tp3',color:'red'},{id:'w5',a:'uno:9',b:'bb:a18',color:'green'},{id:'w6',a:'uno:2',b:'bb:j22',color:'blue'}]}),
+b:resolveDiagram({parts:[{id:'bb',type:'breadboard',x:0,y:0},{id:'p1',type:'photores',at:'bb:c2'},{id:'p2',type:'thermistor',at:'bb:c5'},{id:'p3',type:'capacitor',at:'bb:c8'},{id:'p3b',type:'capacitor',at:'bb:c11',attrs:{uf:470}},{id:'p4',type:'diode',at:'bb:b14'},{id:'p5',type:'tmp36',at:'bb:c19'},{id:'p6',type:'npn',at:'bb:c23'},{id:'p7',type:'slideswitch',at:'bb:h3'},{id:'p8',type:'tilt',at:'bb:h8'},{id:'r',type:'resistor',at:'bb:h12',attrs:{ohms:10000,span:5}},{id:'l',type:'led',at:'bb:h20',attrs:{color:'blue'}},{id:'l2',type:'led',at:'bb:h23',attrs:{color:'yellow'}}],wires:[]}),
+c:resolveDiagram({parts:[{id:'esp',type:'esp32',x:0,y:0},{id:'bb',type:'breadboard',x:190,y:0},{id:'nano',type:'nano',x:280,y:-250}],wires:[{id:'a',a:'esp:D23',b:'bb:j5',color:'green'}]}),
+d:resolveDiagram({parts:[{id:'uno',type:'uno',x:0,y:0}],wires:[]})}[set];
+const b=window.bench=new Bench(document.getElementById('b'));b.setDiagram(D);if(q.has('usb'))b.usb(true);
+await b.frame(q.get('f')?q.get('f').split(','):null,{ms:0,az:+(q.get('az')||0),el:+(q.get('el')||50)});
+if(q.has('on')){const st={led1:{b:1},led2:{b:.6},l:{b:1},l2:{b:1},rgb:{r:.9,g:.1,b:.8},bz:{f:440},uno:{power:true,led13:1},btn:{down:true},pot:{pos:.8},esp:{power:true,led2:1},nano:{power:true}};b.run(id=>st[id]||{});}
+if(q.has('mark')){b.mark('bb:e12','long leg (+)');b.mark('uno:13','pin 13');b.strip(['bb:a18','bb:b18','bb:c18','bb:d18','bb:e18']);b.ghost(D.parts.find(p=>p.id==='led2'));}
+window.ready=true;
+</script>
