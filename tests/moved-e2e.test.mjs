@@ -1,7 +1,7 @@
 // The old address: every link opens the same page at the new address, and saved work comes along once.
 import test from 'node:test'; import assert from 'node:assert/strict'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import * as B from './browser.mjs'; import { MISSIONS } from '../dist/missions.mjs'; import { lessons } from '../dist/model.mjs';
-const { BASE, WAIT } = B, NEW = 'https://pinbypinlab.github.io/pbyp-learninglab/', HERE = BASE.replace('index.html', '');
+const { BASE, WAIT } = B, NEW = 'https://pinbypinlab.github.io/', HERE = BASE.replace('index.html', '');
 let old, OLD;
 test.before(async () => {
   old = http.createServer((q, r) => {
@@ -25,6 +25,13 @@ test('old links open the same page at the new address', async () => {
     await page.goto(OLD + from).catch(e => { if (!/interrupted|ERR_ABORTED/.test(e.message)) throw e; }); await at(page, u => u.href.replace('index.html', '') === HERE + to); await page.waitForSelector('h1');
   }
   assert.deepEqual(page.errors, []); await page.context().close();
+});
+test('the address of 27 December 2026 opens the same pages, and an unknown address says so', async () => {
+  const page = await visitor({});
+  for (const [from, to] of [['', ''], ['index.html#/build/blink', '#/build/blink'], ['course.html#/lesson/hello', 'course.html#/lesson/hello'], ['licensing.html', 'licensing.html'], ['some/page#/parts', '#/parts']]) {
+    await page.goto(HERE + 'pbyp-learninglab/' + from).catch(e => { if (!/interrupted|ERR_ABORTED/.test(e.message)) throw e; }); await at(page, u => u.href.replace('index.html', '') === HERE + to); await page.waitForSelector('h1');
+  }
+  const r = await page.goto(HERE + 'nothing-here'); assert.equal(r.status(), 404); await page.click('a'); await at(page, HERE); assert.deepEqual(page.errors, []); await page.context().close();
 });
 test('progress, code, projects and parts come along; a damaged piece does not hold back the rest; nothing is added twice', async () => {
   const page = await visitor(mine); await page.goto(OLD + '#/course').catch(() => {}); await at(page, HERE + '#/course'); await page.waitForSelector('.step.done');

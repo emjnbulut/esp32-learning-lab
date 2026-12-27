@@ -102,7 +102,7 @@ Owner's policy: MIT teaching sketches; PolyForm Noncommercial License 1.0.0 (rep
 Project: Pin by Pin Lab, a free hands-on ESP32 course site parallel to ESP32 From Zero. The owner wants it to work
 like Wokwi: practice first (real code, real wiring, Run), quizzes second. Distinctive design, not an AI template.
 
-Working directory: `C:/Users/emin/esp32-learning-lab`. GitHub: `pinbypinlab/pbyp-learninglab`.
+Working directory: `C:/Users/emin/esp32-learning-lab`. GitHub: `pinbypinlab/pinbypinlab.github.io`.
 Published with GitHub Pages from the main branch (.github/workflows/pages.yml). Preserve `.openai/hosting.json` (Sites id from the
 first builder); do not create another Site.
 

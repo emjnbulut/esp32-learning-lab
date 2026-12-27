@@ -1,7 +1,7 @@
 // This address moved. Saved work belongs to an address, so it is sent along behind the #, a part that stays in the browser.
 // Nothing is deleted here.
 (async () => {
-  const NEW = 'https://pinbypinlab.github.io/pbyp-learninglab/', MAX = 900000;
+  const NEW = 'https://pinbypinlab.github.io/', MAX = 900000;
   const file = /[^/]*$/.exec(location.pathname)[0], to = (['course.html', 'licensing.html'].includes(file) ? file : '') + location.hash;
   const go = url => location.replace(url), saved = {};
   try { for (const key of Object.keys(localStorage).sort()) if (key.startsWith('pin-by-pin-')) saved[key] = localStorage.getItem(key); } catch { /* storage is blocked: nothing to bring */ }

@@ -16,7 +16,8 @@ State 27 Dec 2026: complete and tested on this branch. Publishing (merge to `mai
 
 ## Address
 
-Since 27 December 2026: https://pinbypinlab.github.io/pbyp-learninglab/, repository `pinbypinlab/pbyp-learninglab`.
+Since 27 December 2026: https://pinbypinlab.github.io/, repository `pinbypinlab/pinbypinlab.github.io` (this name puts the site at the
+root, so it must not change). For a few hours the site was at `/pbyp-learninglab/`; `dist/pbyp-learninglab/` and `dist/404.html` forward it.
 Publishing: branch, pull request, green checks, merge into `main` ("Publish site" runs by itself).
 
 - The old address `emjnbulut.github.io/esp32-learning-lab/` is served by the repository `emjnbulut/emjnbulut.github.io`, a copy of
