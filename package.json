@@ -1,15 +1,15 @@
 {
   "name": "esp32-learning-lab",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node tools/check.mjs",
     "dev": "node tools/serve.mjs",
     "check": "node tools/check.mjs",
-    "e2e": "node --test tests/e2e.test.mjs"
+    "e2e": "node --test tests/e2e.test.mjs tests/app-e2e.test.mjs"
   },
-  "description": "Pin by Pin Lab: a free guided ESP32 learning workshop",
+  "description": "Pin by Pin Lab: free Arduino projects on a 3D bench and an ESP32 course",
   "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "playwright": "1.48.2"

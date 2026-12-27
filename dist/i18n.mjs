@@ -1,3 +1,5 @@
+import {MESSAGES_TR,NOTES_TR} from './sim/lang/messages-tr.mjs';
+import {WARNINGS_TR} from './sim/warnings.mjs';
 // Turkish content. English is the source language (model.mjs, app.mjs); TR maps each English UI string to Turkish.
 import {TR_SENSOR_CHECKPOINTS} from './sensor-curriculum.mjs';
 import {TR_SENSOR_MISSIONS,TR_SENSOR_COMMENTS} from './sensors-i18n.mjs';
@@ -1139,3 +1141,7 @@ Object.assign(TR,TR_SENSOR_COMMENTS,TR_EPISODE_COMMENTS,{
 TR_UNITS[8].subtitle='PIR, kenar algılama ve kesmeler';
 
 TR['In Arduino Library Manager, install the libraries used by this sketch and accept their dependencies:']='Arduino Kütüphane Yöneticisi içinde bu programın kullandığı kütüphaneleri ve önerilen bağımlılıklarını kur:';
+
+// Warnings of the new simulator bring their own translations
+Object.assign(TR,WARNINGS_TR,NOTES_TR);
+for(const [en,tr] of MESSAGES_TR)TR[en]??=tr;

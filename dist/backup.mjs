@@ -1,5 +1,6 @@
 // Portable learner data. Validate everything before touching browser storage.
 import {PARTS,LED_COLORS} from './sim/circuit.mjs';
+import {cleanAttrs} from './sim/attrs.mjs';
 import {sanitizeProgress} from './model.mjs';
 import {MISSIONS} from './missions.mjs';
 export const MAX_FILE_BYTES=10*1024*1024;
@@ -18,8 +19,9 @@ export function validateWork(value){
   need(coordinate(p.x)&&coordinate(p.y)&&[0,90,180,270].includes(p.rot??0));
   ids.add(p.id);for(const [pin] of PARTS[p.type].pins)pins.add(p.id+':'+pin);
   need(p.attrs===undefined||record(p.attrs));
-  const a=p.attrs||{},attrs={...(PARTS[p.type].attrs||{})};
-  if(own(a,'color')){need(typeof a.color==='string'&&own(LED_COLORS,a.color));attrs.color=a.color;}
+  const a=p.attrs||{},attrs={...(PARTS[p.type].attrs||{})},safe=cleanAttrs(p.type,a);
+  for(const k of Object.keys(a))if(own(safe,k))attrs[k]=safe[k];   // parts of the 3D bench; the checks below stay strict
+  if(own(a,'color')){need(typeof a.color==='string'&&(own(LED_COLORS,a.color)||safe.color===a.color));attrs.color=a.color;}
   if(own(a,'ohms')){need(Number.isFinite(a.ohms)&&a.ohms>0&&a.ohms<=1e9);attrs.ohms=a.ohms;}
   if(own(a,'pos')){need(Number.isFinite(a.pos)&&a.pos>=0&&a.pos<=1);attrs.pos=a.pos;}
   if(own(a,'bounce')){need(typeof a.bounce==='boolean');attrs.bounce=a.bounce;}
@@ -45,6 +47,16 @@ export function validateProject(value){
  need(record(value)&&value.format==='pin-by-pin-project'&&value.version===1);
  return {name:nameOf(value.name),...validateWork(value)};
 }
+// Progress in the guided projects and the list of owned parts. Older backups do not have it.
+const flat=v=>v===null||typeof v==='boolean'||Number.isFinite(v)||typeof v==='string'&&v.length<=100000;
+export function validateGuided(value){
+ if(value===undefined)return {builds:{},kit:{}};
+ need(record(value)&&record(value.builds)&&record(value.kit)&&Object.keys(value.builds).length<=200);const builds={},kit={};
+ for(const [id,s] of Object.entries(value.builds)){need(/^[a-z0-9-]{1,60}$/.test(id)&&record(s)&&Object.keys(s).length<=40);builds[id]={};
+  for(const [k,v] of Object.entries(s)){need(/^\w{1,40}$/.test(k)&&k!=='__proto__'&&(flat(v)||(record(v)||Array.isArray(v))&&Object.keys(v).length<=200&&Object.values(v).every(flat)));builds[id][k]=v;}}
+ for(const type of Object.keys(value.kit)){need(/^[a-z][\w-]{0,39}$/.test(type));kit[type]=1;}
+ return {builds,kit};
+}
 export function validateBackup(value){
  need(record(value)&&value.format==='pin-by-pin-backup'&&value.version===1);
  need(record(value.progress)&&value.progress.version===1&&Array.isArray(value.progress.completed)&&Array.isArray(value.progress.dates));
@@ -58,7 +70,7 @@ export function validateBackup(value){
   return {id:p.id,name:nameOf(p.name),...validateWork(p)};
  });
  need(list.length===0?value.projects.current===null:ids.has(value.projects.current));
- return {format:'pin-by-pin-backup',version:1,progress:sanitizeProgress(value.progress),work,projects:{current:value.projects.current,list}};
+ return {format:'pin-by-pin-backup',version:1,progress:sanitizeProgress(value.progress),work,projects:{current:value.projects.current,list},guided:validateGuided(value.guided)};
 }
 export function mergeBackup(current,incoming){
  const backup=validateBackup(incoming);
@@ -74,7 +86,8 @@ export function mergeBackup(current,incoming){
   let id=project.id;while(ids.has(id))id='restored'+(++sequence);
   list.push({...project,id});ids.add(id);signatures.add(key);
  }
- return {progress,work,projects:{current:current.projects.current||list[0]?.id||null,list}};
+ return {progress,work,projects:{current:current.projects.current||list[0]?.id||null,list},
+  guided:{builds:{...backup.guided.builds,...current.guided?.builds},kit:{...backup.guided.kit,...current.guided?.kit}}};
 }
 export function persistEntries(storage,entries){
  const previous=entries.map(([key])=>[key,storage.getItem(key)]);

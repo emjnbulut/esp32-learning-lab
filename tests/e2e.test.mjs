@@ -1,12 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import fs from 'node:fs';import {chromium} from 'playwright';
 import {MISSIONS} from '../dist/missions.mjs';
-const PORT=4300+Math.floor(Math.random()*500),BASE=`http://127.0.0.1:${PORT}/`;
+const PORT=4300+Math.floor(Math.random()*500),BASE=`http://127.0.0.1:${PORT}/course.html`;
 const KEY='pin-by-pin-progress-v1';
 let server,browser;
 test.before(async()=>{server=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(PORT),RELEASE_ALL:'1'},stdio:['ignore','pipe','inherit']});await new Promise(r=>server.stdout.once('data',r));browser=await chromium.launch();});
 test.after(async()=>{await browser?.close();server?.kill();});
 async function open(hash='',{completed=[],width=1440,height=900,lang}={}){
- const context=await browser.newContext({viewport:{width,height},acceptDownloads:true});const page=await context.newPage();const errors=[];
+ const context=await browser.newContext({locale:'en-US',viewport:{width,height},acceptDownloads:true});const page=await context.newPage();const errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('dialog',d=>d.type()==='prompt'?d.accept('Renamed'):d.accept());
  await context.addInitScript(([k,v,l])=>{if(!sessionStorage.getItem('seeded')){if(v)localStorage.setItem(k,v);if(l)localStorage.setItem('pin-by-pin-lang',l);sessionStorage.setItem('seeded','1');}},[KEY,completed.length?JSON.stringify({version:1,completed,dates:['2026-10-19']}):'',lang||'']);
  await page.goto(BASE+hash);page.errors=errors;return page;}
@@ -115,25 +115,25 @@ test('a second breadboard can be added, moved on its own, and old duplicate ids 
  await page.reload();await lab(page);const ids2=await page.evaluate(()=>document.querySelector('#lab-root').__lab.diagram.parts.map(p=>p.id));assert.equal(new Set(ids2).size,ids2.length);assert.deepEqual(page.errors,[]);await page.close();});
 
 test('the public site: only released units are open, the rest wait for their video',async()=>{const P2=PORT+700;const srv=spawn(process.execPath,['tools/serve.mjs'],{env:{...process.env,PORT:String(P2),RELEASE_ALL:''},stdio:['ignore','pipe','inherit']});await new Promise(r=>srv.stdout.once('data',r));
- try{const context=await browser.newContext({viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${P2}/`);await page.waitForSelector('.lesson-node');
+ try{const context=await browser.newContext({locale:'en-US',viewport:{width:1440,height:900}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${P2}/course.html`);await page.waitForSelector('.lesson-node');
   assert.equal(await page.locator('.unit').count(),9);assert.equal(await page.locator('.upcoming').count(),9);assert.match(await page.locator('.upcoming').first().innerText(),/Reflex game 2\.0/);
   const links=await page.locator('.unit .episode-link').evaluateAll(as=>as.map(a=>a.getAttribute('href')));assert.equal(links.length,10,'nine episodes and recap 1');assert.ok(links.every(h=>/^https:\/\/youtu\.be\/[\w-]{11}$/.test(h)),links.join(' '));assert.ok(links.includes('https://youtu.be/9B71hQRCbsM'));assert.match(await page.locator('.upcoming').first().innerText(),/WAITING FOR THE VIDEO/);assert.equal(await page.locator('[data-lesson="ldr"]').count(),0);
   assert.match(await page.locator('.stat-tasks').innerText(),/\/ 58 tasks/);
-  await page.goto(`http://127.0.0.1:${P2}/#/lesson/ldr`);await page.waitForSelector('.lesson-node');assert.equal(await page.locator('.mission-panel').count(),0,'closed unit cannot be opened by URL');
-  await page.goto(`http://127.0.0.1:${P2}/#/workshop`);await page.waitForSelector('#ws-example');const opts=await page.locator('#ws-example option').allInnerTexts();assert.ok(opts.some(o=>/Hello/.test(o)));assert.ok(opts.some(o=>/Blink an LED|Read a button/.test(o)));assert.ok(!opts.some(o=>/Light meter|Weather station/.test(o)),'examples of closed units are hidden: '+opts.join('|'));
+  await page.goto(`http://127.0.0.1:${P2}/course.html#/lesson/ldr`);await page.waitForSelector('.lesson-node');assert.equal(await page.locator('.mission-panel').count(),0,'closed unit cannot be opened by URL');
+  await page.goto(`http://127.0.0.1:${P2}/course.html#/workshop`);await page.waitForSelector('#ws-example');const opts=await page.locator('#ws-example option').allInnerTexts();assert.ok(opts.some(o=>/Hello/.test(o)));assert.ok(opts.some(o=>/Blink an LED|Read a button/.test(o)));assert.ok(!opts.some(o=>/Light meter|Weather station/.test(o)),'examples of closed units are hidden: '+opts.join('|'));
 
   // Import progress from a version where later units were available.
-  await page.goto('http://127.0.0.1:'+P2+'/#/notebook');await page.waitForSelector('#progress-file');
+  await page.goto('http://127.0.0.1:'+P2+'/course.html#/notebook');await page.waitForSelector('#progress-file');
   const notebook=completed=>({name:'notebook.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,completed,dates:['2026-10-19']}))});
   // File reads are asynchronous; deliberately delay this one to exercise the waiting condition.
   await page.evaluate(()=>{const read=File.prototype.text;File.prototype.text=async function(){await new Promise(resolve=>setTimeout(resolve,150));return read.call(this);};});
   await page.setInputFiles('#progress-file',notebook(['ldr']));
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pin-by-pin-progress-v1'))?.completed.includes('ldr'));
   assert.match(await page.locator('.stat-tasks').innerText(),/^0 \/ 58 tasks$/);assert.equal(await page.locator('.empty-note').count(),1);
-  await page.goto('http://127.0.0.1:'+P2+'/');await page.waitForSelector('.hero-actions');
+  await page.goto('http://127.0.0.1:'+P2+'/course.html');await page.waitForSelector('.hero-actions');
   assert.match(await page.locator('.hero-actions .primary').innerText(),/Start the first project/);
   assert.equal(await page.locator('.tiny-progress > div').evaluate(el=>el.style.width),'0%');
-  await page.goto('http://127.0.0.1:'+P2+'/#/notebook');await page.waitForSelector('#progress-file');
+  await page.goto('http://127.0.0.1:'+P2+'/course.html#/notebook');await page.waitForSelector('#progress-file');
   const {lessons:allLessons}=await import('../dist/model.mjs');const all=allLessons.map(l=>l.id);
   await page.setInputFiles('#progress-file',notebook(all));
   await page.waitForFunction(total=>JSON.parse(localStorage.getItem('pin-by-pin-progress-v1'))?.completed.length===total,all.length);
@@ -141,7 +141,7 @@ test('the public site: only released units are open, the rest wait for their vid
   assert.equal(await page.locator('.record').count(),58);assert.match(await page.locator('.notebook > p').innerText(),/^58 tasks/);
   const [backup]=await Promise.all([page.waitForEvent('download'),page.click('#export-progress')]);
   assert.deepEqual(new Set(JSON.parse(fs.readFileSync(await backup.path(),'utf8')).completed),new Set(all),'future records survive export');
-  await page.goto('http://127.0.0.1:'+P2+'/');await page.waitForSelector('.tiny-progress');
+  await page.goto('http://127.0.0.1:'+P2+'/course.html');await page.waitForSelector('.tiny-progress');
   assert.equal(await page.locator('.tiny-progress > div').evaluate(el=>el.style.width),'100%');
 
   assert.deepEqual(errors,[]);await context.close();}finally{srv.kill();}});
