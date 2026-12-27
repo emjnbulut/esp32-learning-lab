@@ -1,6 +1,6 @@
-// One browser and one server for a file of browser tests. GPU=1 uses the graphics card, without it everything is drawn in software.
+// One browser and one server for a file of browser tests. Chrome refuses some ports (5060, 5061, 6000, 6566, 6665-6669, 6679, 6697), so stay away from them. GPU=1 uses the graphics card, without it everything is drawn in software.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { chromium } from 'playwright';
-export const PORT = 5300 + Math.floor(Math.random() * 2500), BASE = `http://127.0.0.1:${PORT}/index.html`, WAIT = { timeout: 45000 };
+export const PORT = 7000 + Math.floor(Math.random() * 2500), BASE = `http://127.0.0.1:${PORT}/index.html`, WAIT = { timeout: 45000 };
 export let browser; let server;
 test.before(async () => {
   server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => server.stdout.once('data', r));
