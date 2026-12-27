@@ -24,7 +24,7 @@ Order of the move:
    While the project page exists it wins, so this can go first.
 3. Merge the branch `move/pinbypinlab`, transfer `emjnbulut/esp32-learning-lab` to the organization with the new name, switch on
    GitHub Pages with "GitHub Actions" as the source, run "Publish site".
-4. Check the new address, every old link, and that saved work comes along (`tests/moved.test.mjs` does the same locally).
+4. Check the new address, every old link, and that saved work comes along (`tests/moved-e2e.test.mjs` does the same locally).
 5. `git remote set-url origin https://github.com/pinbypinlab/pbyp-learninglab.git`; new address in `tools/sitelink.py` of the video project.
 
 Never create a repository named `esp32-learning-lab` under `emjnbulut` again: that would break the forwarding of the old repository links.

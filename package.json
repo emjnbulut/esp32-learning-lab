@@ -7,7 +7,7 @@
     "test": "node tools/check.mjs",
     "dev": "node tools/serve.mjs",
     "check": "node tools/check.mjs",
-    "e2e": "node --test --test-concurrency=1 tests/e2e.test.mjs tests/app-e2e.test.mjs tests/course-e2e.test.mjs tests/moved.test.mjs"
+    "e2e": "node --test --test-concurrency=1 tests/e2e.test.mjs tests/app-e2e.test.mjs tests/course-e2e.test.mjs tests/moved-e2e.test.mjs"
   },
   "description": "Pin by Pin Lab: free Arduino projects on a 3D bench and an ESP32 course",
   "license": "SEE LICENSE IN LICENSE",
