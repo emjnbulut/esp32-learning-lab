@@ -5,7 +5,7 @@
 - **Guided projects** (`#/builds`): place each part and wire yourself on the screen, follow along with a real kit, or watch it being built. The code grows piece by piece: written for you, with gaps, or typed by you. Then it runs in the simulator, and an Uno sketch can be written to the real board over USB (Chrome or Edge).
 - **Parts** (`#/parts`): how each part works, its pins, numbers and typical mistakes, with a live circuit.
 - **Free bench** (`#/bench`): build anything, get faults explained, share it as a link, or turn it into a step-by-step guide.
-- **ESP32 course** (`course.html`): the units that follow the [ESP32 From Zero](https://github.com/emjnbulut/pinbypinlab#esp32-from-zero) videos, with the 2D workshop. Addresses of the first version (`#/lesson/…`, `#/workshop`, `#/notebook`) are forwarded.
+- **ESP32 course** (`#/course`): the units that follow the [ESP32 From Zero](https://github.com/emjnbulut/pinbypinlab#esp32-from-zero) videos, on the same 3D bench: tasks with live goals, guided wiring, questions, checkpoints, notebook and backup. Addresses of the first version (`#/lesson/...`) and its saved progress keep working. `course.html` is the earlier 2D version, kept for browsers without 3D.
 
 English and Turkish. No account, no tracking; progress stays in the browser.
 

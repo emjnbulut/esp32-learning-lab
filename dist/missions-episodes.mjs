@@ -11,7 +11,7 @@ export function episodeMissions(h){
  const YELLOW_PARTS=[{id:'led2',type:'led',at:'bb:b5',attrs:{color:'yellow'}},{id:'r2',type:'resistor',at:'bb:d2'}];
  const YELLOW_WIRES=[w('esp:D18','bb:a2','#c9a400'),w('bb:a6','bb:tn6',BLK)];
  const GREEN_PARTS=[{id:'led3',type:'led',at:'bb:b11',attrs:{color:'green'}},{id:'r3',type:'resistor',at:'bb:d8'}];
- const GREEN_WIRES=[w('esp:TX2','bb:a8','#2f9a3c'),w('bb:a12','bb:tn12',BLK),w('esp:GND.R','bb:tn2',BLK)];
+ const GREEN_WIRES=[w('esp:TX2','bb:a8','#2f9a3c'),w('bb:a12','bb:tn12',BLK),w('esp:GND.L','bb:tn2',BLK)];
  const BREATHE=D([...BLINK_PARTS,BUTTON_PART],[...BLINK_WIRES,...BUTTON_WIRES]);
  const MODES=D([...RGB_PARTS,BUTTON_PART],uniq([...RGB_WIRES,...BUTTON_WIRES]));
  const KNOB=D([...BLINK_PARTS,POT_PART],[...BLINK_WIRES,...POT_WIRES]);

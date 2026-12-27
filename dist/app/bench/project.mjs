@@ -20,7 +20,7 @@ export function clean(value) {
   return { name: String(value.name || '').trim().slice(0, 60) || T('My circuit', 'Devrem'), code: value.code, diagram: { parts, wires } };
 }
 // the 2D workshop reads hex colours only
-const stored = p => ({ ...p, diagram: { parts: p.diagram.parts, wires: p.diagram.wires.map(w => ({ ...w, color: WIRE_COLORS[w.color] || w.color })) } });
+export const stored = p => ({ ...p, diagram: { parts: p.diagram.parts, wires: p.diagram.wires.map(w => ({ ...w, color: WIRE_COLORS[w.color] || w.color })) } });
 export const projects = () => { const all = load(KEYS.projects, null); return all && Array.isArray(all.list) ? all : { current: null, list: [] }; };
 export function saveProject(id, project) { const all = projects(), it = all.list.find(p => p.id === id), data = stored(project); if (it) Object.assign(it, data, { updated: Date.now() }); else all.list.push({ id, ...data, updated: Date.now() }); all.current = id; return save(KEYS.projects, all); }
 export function removeProject(id) { const all = projects(); all.list = all.list.filter(p => p.id !== id); if (all.current === id) all.current = all.list[0]?.id || null; save(KEYS.projects, all); }

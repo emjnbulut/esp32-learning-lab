@@ -1,25 +1,8 @@
 // The new site in a real browser: every page, a guided build with real clicks, the code coach, running, the free bench.
 //   node --test tests/app-e2e.test.mjs            software 3D (slow, works everywhere)
 //   GPU=1 node --test tests/app-e2e.test.mjs      uses the graphics card
-import test from 'node:test'; import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { chromium } from 'playwright';
-const PORT = 5300 + Math.floor(Math.random() * 500), BASE = `http://127.0.0.1:${PORT}/index.html`, WAIT = { timeout: 45000 };
-let server, browser;
-test.before(async () => {
-  server = spawn(process.execPath, ['tools/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => server.stdout.once('data', r));
-  browser = await chromium.launch({ args: process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--headless=new'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--headless=new'] });
-});
-test.after(async () => { await browser?.close(); server?.kill(); });
-
-async function open(hash = '', { phone, locale = 'en-US', reduced, seed } = {}) {
-  const context = await browser.newContext({ ...(phone ? { viewport: { width: phone === true ? 390 : phone, height: 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 800 } }), locale, acceptDownloads: true, reducedMotion: reduced ? 'reduce' : 'no-preference' });
-  const page = await context.newPage(); page.errors = []; page.setDefaultTimeout(30000);
-  page.on('pageerror', e => page.errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') page.errors.push(m.text()); }); page.on('response', r => { if (r.status() >= 400) page.errors.push(r.status() + ' ' + r.url()); });
-  if (seed) await context.addInitScript(s => { if (sessionStorage.getItem('seeded')) return; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); sessionStorage.setItem('seeded', '1'); }, seed);
-  await page.goto(BASE + hash); page.done = async () => { assert.deepEqual(page.errors, []); await context.close(); };
-  return page;
-}
-const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-const player = (page, phase) => page.waitForFunction(p => window.__player?.phase === p && window.__player.at, phase, WAIT);
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { open, fits, player, browser, BASE, WAIT } from './browser.mjs';
 
 test('every page opens in both languages without errors and fits a small phone', async () => {
   for (const [locale, phone] of [['en-US', 0], ['tr-TR', 360]]) {
@@ -31,10 +14,6 @@ test('every page opens in both languages without errors and fits a small phone',
     }
     await page.done();
   }
-});
-
-test('addresses of the first version still open the course', async () => {
-  for (const [hash, want] of [['#/lesson/hello', 'course.html#/lesson/hello'], ['#/workshop', 'course.html#/workshop'], ['#/notebook', 'course.html#/notebook']]) { const page = await open(hash); await page.waitForURL('**/' + want, WAIT); await page.waitForSelector('.site-bar nav a'); await page.done(); }
 });
 
 test('a first project on the screen: wrong hole, right holes, code, gaps, run, make it real', async () => {

@@ -15,11 +15,12 @@ export const phaseName = p => ({ meet: T('Meet it', 'Tanış'), build: T('Build'
 export const buildState = id => load(KEYS.builds, {})[id] || {};
 
 export class Player {
-  constructor(root, build, phase, { Bench, navigate, home = '#/builds', address = p => `#/build/${build.id}/${p}`, keep = true }) {
+  constructor(root, build, phase, { Bench, navigate, home = '#/builds', address = p => `#/build/${build.id}/${p}`, keep = true, only = PHASES, finished }) {
+    this.only = only; this.finished = finished;
     this.root = root; this.address = address; this.keep = keep; this.build = build; this.navigate = navigate; this.st = { step: 0, chunk: 0, mode: 'place', how: 'show', ...(keep ? buildState(build.id) : {}) };
     this.code = stripMarkers(build.code); this.chunks = chunksOf(build);
     root.innerHTML = `<div class="player"><header class="pl-top"><a class="icon-btn" href="${home}" aria-label="${keep ? T('All projects', 'Tüm projeler') : T('Back to the bench', 'Masaya dön')}">${icon('back')}</a><h1 tabindex="-1">${esc(pick(build.title))}</h1>
-      <nav class="phases" aria-label="${T('Parts of this project', 'Projenin bölümleri')}">${PHASES.map((p, i) => `<button data-do="phase" data-arg="${p}"><i>${i + 1}</i><span>${phaseName(p)}</span><u></u></button>`).join('')}</nav>
+      <nav class="phases" aria-label="${T('Parts of this project', 'Projenin bölümleri')}">${only.map((p, i) => `<button data-do="phase" data-arg="${p}"><i>${i + 1}</i><span>${phaseName(p)}</span><u></u></button>`).join('')}</nav>
       <div class="pl-tools-top"><button class="icon-btn" data-do="sound" aria-pressed="${soundOn()}" aria-label="${T('Sound', 'Ses')}">${icon(soundOn() ? 'voice' : 'mute')}</button><button class="icon-btn lang" data-do="lang" lang="${getLang() === 'tr' ? 'en' : 'tr'}">${getLang() === 'tr' ? 'EN' : 'TR'}</button></div></header>
      <div class="pl-stage"><div class="pl-bench"></div><div class="pl-view"><button class="icon-btn" data-do="fit" aria-label="${T('Show everything', 'Hepsini göster')}" title="${T('Show everything', 'Hepsini göster')}">${icon('fit')}</button><button class="icon-btn" data-do="top" aria-label="${T('View from above', 'Üstten bak')}" title="${T('View from above', 'Üstten bak')}">${icon('top')}</button></div><div class="pl-live"></div><div class="pl-hint" role="status"></div></div>
      <section class="pl-panel" aria-label="${T('Instructions', 'Yönergeler')}"></section></div>`;
@@ -39,6 +40,7 @@ export class Player {
   }
   get diagram() { return this.phases.build.work; }
   go(phase, first) {
+    if (!this.only.includes(phase)) { this.at?.leave?.(); this.at = null; this.finished?.(); return; }
     this.at?.leave?.(); this.hint.innerHTML = ''; this.hint.className = 'pl-hint'; this.liveBox.innerHTML = ''; this.phase = phase; this.at = this.phases[phase]; this.st.phase = phase;
     const el = this.root.querySelector('.player'); el.dataset.phase = phase; this.panel.scrollTop = 0; this.navigate.replace(this.address(phase)); this.save(); this.marks();
     this.bench.resize(); this.at.enter(first); if (!first) this.root.querySelector('h1').focus({ preventScroll: true });
