@@ -53,5 +53,6 @@ function failed(text, lab) { const main = document.getElementById('main') || app
 
 document.documentElement.lang = getLang();
 actions(app, { lang: l => navigate.lang(l) });
+if (location.hash.startsWith('#/moved/')) await import('./moved.mjs').then(m => m.default()).catch(e => console.error(e));   // coming from the old address
 addEventListener('hashchange', render);
 render();

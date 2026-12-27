@@ -1,10 +1,10 @@
 // What a learner has done in the course, and the backup of everything this site keeps in the browser.
-import { T, esc, icon, actions, download, toast, dialog, load, save, KEYS, num } from '../ui.mjs';
+import { T, esc, icon, actions, download, toast, dialog, save, num } from '../ui.mjs';
 import * as C from '../course/data.mjs';
-import { MAX_FILE_BYTES, validateBackup, mergeBackup, persistEntries } from '../../backup.mjs';
+import { MAX_FILE_BYTES, validateBackup } from '../../backup.mjs';
+import { HEAD, everything, joined, keep } from '../learner.mjs';
 import { sanitizeProgress } from '../../model.mjs';
 
-const everything = () => ({ progress: C.progress(), work: load(C.WORK, {}), projects: load(KEYS.projects, { current: null, list: [] }), guided: { builds: load(KEYS.builds, {}), kit: load(KEYS.kit, {}) } });
 export default async function page(main) {
   const draw = () => {
     const p = C.progress(), done = C.lessons.filter(l => p.completed.includes(l.id));
@@ -16,14 +16,14 @@ export default async function page(main) {
   // files of the first version are read too: a full backup, or the small notebook file with progress only
   const read = async e => {
     const f = e.target.files[0]; if (!f) return; let value;
-    try { if (f.size > MAX_FILE_BYTES) throw new Error('size'); value = JSON.parse(await f.text()); if (value.format !== 'pin-by-pin-backup') { if (value.version !== 1 || !Array.isArray(value.completed) || !Array.isArray(value.dates)) throw new Error('format'); value = { ...validateBackup({ format: 'pin-by-pin-backup', version: 1, ...everything() }), progress: sanitizeProgress(value), work: {}, projects: { current: null, list: [] } }; } value = mergeBackup(everything(), value); }
+    try { if (f.size > MAX_FILE_BYTES) throw new Error('size'); value = JSON.parse(await f.text()); if (value.format !== 'pin-by-pin-backup') { if (value.version !== 1 || !Array.isArray(value.completed) || !Array.isArray(value.dates)) throw new Error('format'); value = { ...validateBackup({ ...HEAD, ...everything() }), progress: sanitizeProgress(value), work: {}, projects: { current: null, list: [] } }; } value = joined(value); }
     catch { toast(T('This is not a Pin by Pin Lab backup (10 MB at most).', 'Bu bir Pin by Pin Lab yedeği değil (en çok 10 MB).')); return; }
-    try { persistEntries(localStorage, [[C.WORK, value.work], [KEYS.projects, value.projects], [KEYS.builds, value.guided.builds], [KEYS.kit, value.guided.kit], [C.STORAGE_KEY, value.progress]]); } catch { toast(T('This browser has no room for the backup. Nothing was changed.', 'Bu tarayıcıda yedek için yer yok. Hiçbir şey değişmedi.')); return; }
+    try { keep(value); } catch { toast(T('This browser has no room for the backup. Nothing was changed.', 'Bu tarayıcıda yedek için yer yok. Hiçbir şey değişmedi.')); return; }
     draw(); toast(T('Backup loaded. What was here is still here.', 'Yedek yüklendi. Buradakiler de duruyor.'));
   };
   draw();
   return actions(main, {
-    export: () => { try { const text = JSON.stringify(validateBackup({ format: 'pin-by-pin-backup', version: 1, ...everything() }), null, 2); if (new Blob([text]).size > MAX_FILE_BYTES) throw new Error('size'); download(`pin-by-pin-backup-${new Date().toISOString().slice(0, 10)}.json`, text, 'application/json'); } catch (e) { console.warn(e); toast(T('The backup could not be made.', 'Yedek oluşturulamadı.')); } },
+    export: () => { try { const text = JSON.stringify(validateBackup({ ...HEAD, ...everything() }), null, 2); if (new Blob([text]).size > MAX_FILE_BYTES) throw new Error('size'); download(`pin-by-pin-backup-${new Date().toISOString().slice(0, 10)}.json`, text, 'application/json'); } catch (e) { console.warn(e); toast(T('The backup could not be made.', 'Yedek oluşturulamadı.')); } },
     import: () => main.querySelector('input[type=file]').click(),
     reset: async () => { const { value } = await dialog({ title: T('Reset the course progress?', 'Kurs ilerlemesi sıfırlansın mı?'), body: `<p>${T('All tasks count as open again. Your code and circuits stay. This cannot be undone; download a backup first if you are not sure.', 'Bütün görevler yeniden yapılmamış sayılır. Kodların ve devrelerin kalır. Bu geri alınamaz; emin değilsen önce yedek indir.')}</p>`, buttons: [{ value: 'no', label: T('Keep it', 'Kalsın'), main: true }, { value: 'yes', label: T('Reset', 'Sıfırla') }] }); if (value === 'yes') { save(C.STORAGE_KEY, sanitizeProgress({})); draw(); } }
   });

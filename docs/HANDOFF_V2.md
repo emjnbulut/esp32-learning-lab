@@ -13,3 +13,18 @@ State 27 Dec 2026: complete and tested on this branch. Publishing (merge to `mai
 - The ESP32 course is in the new design: `dist/app/course/data.mjs` (data, progress), pages `course`, `lesson`, `notebook`. A new open unit needs pictures: `node tools/content/thumbs.mjs course`.
 - Before units 11, 16, 17 and 18 open: their circuits feed the PIR sensor or the relay from 3.3 V although the real modules need 5 V (motion, visitors, irq, relay, relaybtn, room, climate). Ask the owner. Tasks with a web page of the board (unit 12+) still open in the 2D version.
 - All pages share one WebGL renderer (`takeRenderer` in `dist/bench3d/bench.mjs`); the light of the room is `dist/bench3d/room.bin` (`node tools/content/room.mjs`, only after a three.js update).
+
+## New address (27 December 2026)
+
+Target: `https://pinbypinlab.github.io/pbyp-learninglab/`, repository `pinbypinlab/pbyp-learninglab` (organization `pinbypinlab`).
+Order of the move:
+
+1. The organization exists (it can only be opened on the GitHub website).
+2. `emjnbulut.github.io` (repository of the account page) holds the content of `old-address/`, published from its main branch.
+   While the project page exists it wins, so this can go first.
+3. Merge the branch `move/pinbypinlab`, transfer `emjnbulut/esp32-learning-lab` to the organization with the new name, switch on
+   GitHub Pages with "GitHub Actions" as the source, run "Publish site".
+4. Check the new address, every old link, and that saved work comes along (`tests/moved-e2e.test.mjs` does the same locally).
+5. `git remote set-url origin https://github.com/pinbypinlab/pbyp-learninglab.git`; new address in `tools/sitelink.py` of the video project.
+
+Never create a repository named `esp32-learning-lab` under `emjnbulut` again: that would break the forwarding of the old repository links.
