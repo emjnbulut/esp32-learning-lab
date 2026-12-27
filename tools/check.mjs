@@ -12,6 +12,6 @@ for (const f of [...all].filter(f => f.endsWith('.mjs') && !f.includes('/vendor/
 const queue = [...all, ...files('tools').map(f => f.replaceAll('\\', '/'))].filter(f => f.endsWith('.mjs') && !f.includes('/vendor/')); let broken = false;
 await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = queue.pop());) if (await new Promise(r => spawn(process.execPath, ['--check', f], { stdio: 'inherit' }).on('exit', r))) broken = true; }));
 if (broken) process.exit(1);
-run(['tools/content/index.mjs', '--check']);
+run(['tools/content/index.mjs', '--check']); run(['tools/content/preload.mjs', '--check']);
 const tests = dir => fs.readdirSync(dir).filter(f => f.endsWith('.test.mjs') && !/e2e/.test(f)).map(f => dir + '/' + f);
 run(['--test', ...tests('tests'), ...tests('tests/sim2'), ...tests('tests/real')], { RELEASE_ALL: '1' });
